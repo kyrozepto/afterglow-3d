@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./ && node tools/portable.mjs",
-    "bake": "node tools/project.mjs bake",
     "test": "node tools/test.mjs",
     "preview": "vite preview"
   },

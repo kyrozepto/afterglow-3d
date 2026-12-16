@@ -11,26 +11,32 @@ async function open(options,query=''){
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
   await page.addInitScript(()=>{
-    const play=HTMLMediaElement.prototype.play
-    HTMLMediaElement.prototype.play=function(){
-      window.clip=this
-      return play.call(this)
+    const create=document.createElement.bind(document)
+    window.visualMedia=[]
+    document.createElement=(name,...args)=>{
+      if(['img','video'].includes(name))window.visualMedia.push(name)
+      return create(name,...args)
     }
+    const Sound=window.Audio
+    window.Audio=function(src){return window.clip=new Sound(src)}
     window.yaw=()=>-parseFloat(document.querySelector('#needle').style.transform.slice(7))
   })
   if(url.startsWith('file:')) await page.context().setOffline(true)
   await page.goto(url+query)
   await page.waitForSelector('.ready',{timeout:15000})
-  await page.waitForFunction(()=>clip.currentTime>.2)
+  await page.waitForFunction(()=>clip.readyState>=1)
   await page.waitForTimeout(500)
   return page
 }
 try {
   const page=await open({viewport:{width:800,height:450}})
-  assert(await page.evaluate(()=>clip.loop && clip.muted && clip.videoWidth===1280 && clip.duration>15))
+  assert(await page.evaluate(()=>clip.loop && clip.muted && clip.tagName==='AUDIO' && !document.querySelector('video, img') && clip.duration>15))
+  assert.deepEqual(await page.evaluate(()=>window.visualMedia),[])
+  const beforeMotion=await page.screenshot({clip:{x:279,y:120,width:237,height:315}})
+  await page.waitForTimeout(530)
+  assert(!beforeMotion.equals(await page.screenshot({clip:{x:279,y:120,width:237,height:315}})),'No motion before unmuting')
   await page.click('#sound')
   await page.waitForFunction(()=>!clip.muted&&!clip.paused)
-  await page.click('#sound')
   await page.click('#play')
   await page.waitForFunction(()=>clip.paused)
   await page.keyboard.press('h')
@@ -77,7 +83,7 @@ try {
   await touch('touchEnd')
   await phone.waitForFunction(()=>yaw()>20)
   await phone.tap('#play')
-  await phone.waitForFunction(()=>clip.paused)
+  await phone.waitForFunction(()=>document.querySelector('#play').ariaLabel==='Play')
   await phone.waitForTimeout(1200)
   const crop=()=>phone.screenshot({clip:{x:10,y:100,width:365,height:605}})
   const before=await crop()
@@ -88,9 +94,12 @@ try {
   assert(!before.equals(await crop()),'Pinch did not change the projection')
   await phone.tap('#home')
   await phone.waitForFunction(()=>yaw()===0)
-  console.log('Portrait touch drag, pause, pinch and return passed.')
+  await phone.tap('#play')
+  await phone.waitForFunction(()=>document.querySelector('#play').ariaLabel==='Pause')
+  console.log('Portrait touch drag, pause, pinch, return and resume passed.')
   assert.deepEqual(errors,[])
 } finally {
   if(errors.length) console.error(errors)
   await browser.close()
 }
+

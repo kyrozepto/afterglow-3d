@@ -1,7 +1,6 @@
 import * as THREE from 'three'
 
-// The flock crosses behind the two panes. Clip at the muntin and curtains,
-// even when the camera is facing the window from an oblique angle.
+// Fly in world space behind the balcony, so the window and curtains occlude the flock.
 export function swallows(windowPane) {
   const body = new THREE.BufferGeometry()
   const points = [
@@ -22,7 +21,6 @@ export function swallows(windowPane) {
         side:THREE.DoubleSide, uniforms:{beat:{value:0}},
         vertexShader:`
           uniform float beat;
-          varying vec2 pixel;
           void main(){
             vec3 p=position;
             float f=abs(p.z)/11.;
@@ -30,14 +28,10 @@ export function swallows(windowPane) {
             p.y+=sin(w)*abs(p.z);
             p.z*=cos(w);
             vec4 world=modelMatrix*vec4(p,1.);
-            pixel=627.+vec2(world.z,-world.y)/world.x*531.356;
             gl_Position=projectionMatrix * viewMatrix * world;
           }`,
         fragmentShader:`
-          varying vec2 pixel;
           void main(){
-            float y=pixel.y-480.;
-            if(pixel.x<606.-.33*y || pixel.x>1082.+.2*y || abs(pixel.x-799.)<8.)discard;
             gl_FragColor=vec4(.24,.18,.32,1.);
           }`
       })
@@ -47,8 +41,8 @@ export function swallows(windowPane) {
       windowPane.add(bird)
       return t=>{
         const flight=(t+2)%22
-        bird.visible=flight<15
-        const x=-245+flight*49+dx
+        bird.visible=flight<20
+        const x=-561+flight*61+dx
         const y=dy+9*Math.sin(t*.86+i*.42)+14*Math.sin(x*.009)
         bird.position.set(x,y,10)
         const glide=THREE.MathUtils.smoothstep(Math.sin(2*t+i),-.83,-.19)
@@ -105,9 +99,10 @@ export function particles(parent,bubbles=false) {
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;
         #ifdef BUBBLE
-          size/=531.356;
+          size*=length(modelMatrix[0].xyz);
         #else
-          alpha*=smoothstep(.12,.5,-mv.z);
+          size*=230.;
+          alpha*=smoothstep(34.,115.,-mv.z);
         #endif
         gl_PointSize=clamp(size*height*projectionMatrix[1][1]*.5/max(.1,-mv.z),1.4,18.);
       }`,

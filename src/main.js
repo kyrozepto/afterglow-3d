@@ -14,15 +14,16 @@ function option(name, fallback){
 
 createRoom(canvas).then(start).catch(error => {
   console.error(error)
-  $('loading').textContent = 'Unable to open the panorama. Try a browser with WebGL 2 and H.264 support.'
+  $('loading').textContent = 'Unable to open the panorama. Try a browser with WebGL 2 and AAC support.'
 })
 
-function start({video,resize,draw}) {
+function start({audio,resize,draw}) {
   let pitch = clamp(option('pitch',homePitch),-90,90)
   let yaw = shortest(option('yaw',0))
   let fov, targetFov, homeFov, autoFov
   let tour = false, returning = false, hidden = params.has('clean')
   let dirty = true, idleTimer, velocityX = 0, velocityY = 0
+  let running = true, elapsed = Math.max(0,option('time',0))
   const pointers = new Map()
   const keys = new Set()
 
@@ -62,15 +63,16 @@ function start({video,resize,draw}) {
     $(id).setAttribute('aria-label',label)
   }
   function playback(){
-    state('play',video.paused,video.paused?'Play':'Pause')
-    state('sound',!video.muted,video.muted?'Unmute':'Mute')
+    state('play',!running,running?'Pause':'Play')
+    state('sound',!audio.muted,audio.muted?'Unmute':'Mute')
     dirty = true
   }
-  function play() {
-    video.play().catch(() => {
-      playback()
-      showControls()
-    })
+  function syncAudio() {
+    if(running && !audio.muted){
+      audio.currentTime=elapsed%15.084
+      audio.play().catch(()=>{audio.muted=true;playback()})
+    }else audio.pause()
+    playback()
   }
   function setTour(active){
     returning = false
@@ -84,14 +86,15 @@ function start({video,resize,draw}) {
     targetFov = clamp(2*Math.atan(Math.tan(targetFov*rad/2)*factor)/rad,28,100)
   }
   $('play').onclick = () => {
-    if(video.paused) play()
-    else { video.pause(); setTour(false) }
+    running = !running
+    if(!running) setTour(false)
+    syncAudio()
   }
-  $('sound').onclick = () => {video.muted = !video.muted}
+  $('sound').onclick = () => {audio.muted = !audio.muted; syncAudio()}
   $('home').onclick = () => {setTour(false); returning = true}
   $('tour').onclick = () => {
     setTour(!tour)
-    if(tour && video.paused) play()
+    if(tour && !running) {running=true; syncAudio()}
   }
   if(!document.fullscreenEnabled) $('fullscreen').hidden = $('divider').hidden = true
   $('fullscreen').onclick = () => {
@@ -103,7 +106,7 @@ function start({video,resize,draw}) {
     const full = !!document.fullscreenElement
     state('fullscreen',full,full?'Exit fullscreen':'Fullscreen')
   })
-  video.onplay = video.onpause = video.onvolumechange = playback
+  audio.onvolumechange = playback
   const controls = document.querySelector('nav')
   // A swipe can suppress the browser's synthesized click on the very next
   // tap. Activate a touch that ends on its starting button exactly once.
@@ -194,17 +197,16 @@ function start({video,resize,draw}) {
   window.addEventListener('keyup',e=>keys.delete(e.key))
   window.addEventListener('blur',()=>keys.clear())
 
-  let last = performance.now(), previousTime = 0, loopStart = 0
+  let last = performance.now()
   function frame(now) {
-    const dt = Math.min(Math.max(now-last,0)*.001,.08)
+    const delta = Math.max(now-last,0)*.001
+    const dt = Math.min(delta,.08)
     last = now
-    const current = video.currentTime
-    if(current<previousTime-.5) loopStart+=video.duration
-    previousTime=current
+    if(running) elapsed+=delta
     if(tour){
       yaw += dt*7.5
       const kitchen = Math.pow(Math.max(0,Math.cos(yaw*rad)),6)
-      pitch+=(-9-14*kitchen-pitch)*(1-Math.exp(-dt*1.5))
+      pitch+=(-15-8*kitchen-pitch)*(1-Math.exp(-dt*1.5))
       targetFov = autoFov-6*kitchen
       dirty = true
     } else if(returning){
@@ -235,17 +237,17 @@ function start({video,resize,draw}) {
       if(Math.abs(targetFov-fov)<.005) fov=targetFov
       dirty=true
     }
-    if(dirty||!video.paused){
-      draw(yaw,pitch,fov,loopStart+current)
+    if(dirty||running){
+      draw(yaw,pitch,fov,elapsed)
       $('needle').style.transform = 'rotate('+(-yaw)+'deg)'
       dirty=false
     }
     requestAnimationFrame(frame)
   }
   playback()
-  play()
   if(params.has('tour')) setTour(true)
   frame(performance.now())
   viewer.classList.add('ready')
   showControls()
 }
+
