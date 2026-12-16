@@ -10,7 +10,7 @@
 </head>
 <body>
   <main id="viewer">
-    <canvas tabindex="0" aria-label="Animated apartment panorama. Drag or use the arrow keys to look around. Scroll or pinch to zoom. Home returns to the kitchen. Press H to toggle controls."></canvas>
+    <canvas tabindex="0" aria-label="Animated apartment panorama. Drag or use the arrow keys to look around. Scroll or pinch to zoom. Home returns to the kitchen. Press H to toggle controls and C to switch to the harbor."></canvas>
     <div id="loading" role="status"><span></span></div>
     <div id="hint" aria-hidden="true">
       <svg viewBox="0 0 32 24"><path d="M7 10c-3 1-5 2.4-5 4.2 0 3 6.3 5.2 14 5.2s14-2.2 14-5.2c0-1.8-2-3.2-5-4.2M4.6 6.8 7 10l-3 2.6M12 14V8a2 2 0 0 1 4 0v4-8a2 2 0 0 1 4 0v10"/></svg>
@@ -27,6 +27,9 @@
       <i></i>
       <button id="home" aria-label="Return to kitchen">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><g id="needle"><path fill="#ffcd99" stroke="#ffcd99" stroke-width="1" d="m12 5 2.7 7H9.3z"/><path fill="currentColor" stroke="none" d="m12 19 2.7-7H9.3z"/></g></svg>
+      </button>
+      <button id="city" aria-label="Harbor view (C)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M2 19.5h20M3.5 19V9.5H9V19M9 6h6v13m0-8h5.5v8M12 2v3M6.2 13h.1m5.65-4h.1m-.1 4h.1m5.65 1h.1"/></svg>
       </button>
       <button id="tour" aria-label="Start auto tour" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M7.7 13.2C4 12.7 1.5 11.4 1.5 9.7c0-2.4 4.6-4.2 10.5-4.2s10.5 1.8 10.5 4.2c0 1.7-2.7 3.2-6 3.6M5 10.1l3 3.2-3.8 2.2"/><path d="m11 11 6 5-6 4z" fill="currentColor" stroke-width="1.3"/></svg>

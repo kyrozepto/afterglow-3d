@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {group,PI,tau,time,compile,ring,rod,cyl,rand} from './model.js'
+import {group,PI,tau,time,compile,ring,rod,cyl,rand,finish} from './model.js'
 import {cook} from './cook.js'
 import {cat} from './cat.js'
 import {glow} from './glow.js'
@@ -8,17 +8,23 @@ function soup(world){
   const g=group(world,-168,79,-261)
   const pot=group(g)
   cyl(pot,0,2,0,10,3.6,'282743')
-  cyl(pot,0,11,0,11.6,11.7,'757eb6',10.9)
+  finish(cyl(pot,0,11,0,11.6,11.7,'44547a',10.9),'steel')
+  ring(pot,0,5.66,0,10.99,.21,'595f93')
   ring(pot,0,16.93,0,11.58,.42,'b4b9d6')
   cyl(pot,0,16.91,0,10.7,.17,'8e6258')
-  for(let j=0;j<18;j++){
+  const broth=group(g,0,17.05,0)
+  for(let j=0;j<23;j++){
     const r=1.2+rand()*4.5,a=rand()*tau
     const rad=10-rand()*(10-r)-r
-    ring(pot,Math.sin(a)*rad,17.05+j*.008,Math.cos(a)*rad,r,.14,j%2?'ddb48b':'ac8b74')
+    ring(broth,Math.sin(a)*rad,j*.008,Math.cos(a)*rad,r,.118,j%2?'d3a687':'b18d75')
   }
+  compile(broth)
   rod(pot,[9,11,0],[27,12,1],1.9,'33304c',true)
   cyl(pot,11.5,11,0,2.6,2,'60679b').rotation.z=PI/2
   compile(pot)
+  const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:new T.Color(0xf4d1ab).convertLinearToSRGB()}),16)
+  const dot=new T.Object3D()
+  g.add(bubbles)
   const jets=new T.ShaderMaterial({
     uniforms:{time},transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,
     vertexShader:`varying vec2 v;
@@ -47,8 +53,18 @@ function soup(world){
   glow(g,8,11,15,23,0x409aff,.23,13.1)
   glow(g,0,13,16,12,0x96d7ff,.12,16.72)
   return t=>{
-    const a=1.01+.245*Math.pow(Math.max(0,Math.sin(t*tau*3/15.084)),2)
+    const a=.945+.136*Math.pow(Math.max(0,Math.sin(t*tau*3/15.084)),2)
     fire.scale.set(a+.026*Math.sin(t*21),.98+.08*Math.sin(t*16),a+.03*Math.cos(t*23))
+    broth.rotation.y=.34*Math.sin(t*tau*10/15.084)+.14*Math.sin(t*tau*3/15.084)
+    for(let j=0;j<bubbles.count;j++){
+      const age=(j*.37+t*(19+j%5)/15.084)%1, a=j*2.4
+      const r=7.63+1.25*Math.cos(a*3)
+      dot.position.set(Math.cos(a)*r,17.22+age*.39,Math.sin(a)*r)
+      dot.scale.setScalar(.41*Math.pow(Math.sin(age*PI),.72))
+      dot.updateMatrix()
+      bubbles.setMatrixAt(j,dot.matrix)
+    }
+    bubbles.instanceMatrix.needsUpdate=true
   }
 }
 function steam(root){
@@ -63,21 +79,24 @@ function steam(root){
       float h=1.-v.y;
       float x=v.x-.5;
       float steam=0.;
-      for(int i=0;i<7;i++){
+      // Three ribbons, advected upwards and drawn out by the hood.
+      for(int i=0;i<3;i++){
         float j=float(i);
-        float age=fract(time*(.51+.016*j)+j*.254);
-        float off=.1*sin(j*8.+time+age*5.)+.083*sin(age*11.-j)*age-.1*age;
-        vec2 d=vec2(x-off,h-age*.93-.12);
-        d/=vec2(.07+.14*age,.086+.121*age);
-        steam+=exp(-dot(d,d))*(1.-age)*.54;
+        float phase=h*11.-time*(3.+j*.27)+j*2.09;
+        float curl=sin(phase+.58*sin(h*17.-time*3.1))*.094;
+        float off=(j-1.)*.096-.12*h*h+curl*(.23+1.5*h)+.04*sin(j+time);
+        float d=(x-off)/(.036+.088*h+.021*cos(phase));
+        float wave=.75+.25*sin(phase*1.53);
+        steam+=(.175*exp(-d*d)+.055*exp(-6.*abs(d-.64)))*wave;
       }
-      steam+=.29*exp(-41.*(x*x+pow(abs(h-.13),2.)));
-      gl_FragColor=vec4(.86,.899,1.,steam*smoothstep(.017,.141,h)*(1.-smoothstep(.76,1.,h)));
+      steam+=.27*exp(-34.*(x*x+pow(abs(h-.13),2.)));
+      float fade=smoothstep(.012,.088,h)*(1.-smoothstep(.26,.96,h));
+      gl_FragColor=vec4(.84,.887,1.,steam*fade);
     }`
   })
   material.forceSinglePass=true
-  const mist=new T.Mesh(new T.PlaneGeometry(156,138),material)
-  mist.position.set(536,235,0)
+  const mist=new T.Mesh(new T.PlaneGeometry(156,128),material)
+  mist.position.set(536,232,0)
   mist.renderOrder=25
   root.add(mist)
 }

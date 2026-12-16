@@ -1,16 +1,16 @@
-import {group,box,orb,cyl,rod,ring,tube,dish,patch,pick,PI,tau,rand} from './model.js'
+import {group,box,orb,cyl,rod,ring,tube,dish,patch,pick,PI,tau,rand,finish,ribbon} from './model.js'
 
 export const enamel=['889bcc','607fb6','6575a4','9ca8c8','6e99ba','a18db0']
 export const covers=['8e6784','637b9d','517c89','d09b89','636285','a99ab8','a9b3cb','7b87ac']
 export function pull(g,x,y,z,w,vertical=false){
-  const handle=group(g,x,y,z)
+  const handle=finish(group(g,x,y,z),'brass')
   if(vertical)handle.rotation.z=PI/2
   const a=w*.5
-  tube(handle,[[-a,0,0],[-a,0,2],[-a+1,0,3],[a-1,0,3],[a,0,2],[a,0,0]],.67,'8290b2',true)
+  tube(handle,[[-a,0,0],[-a,0,2],[-a+1,0,3],[a-1,0,3],[a,0,2],[a,0,0]],.67,'bea174',true)
 }
 export function cupboard(g,x,y,z,w,h,c='476880'){
-  box(g,x,y,z,w,h,1.9,c,.85)
-  box(g,x,y,z+1,w-4.3,h-4.8,.44,c,.18)
+  finish(box(g,x,y,z,w,h,1.9,c,.85),'wood')
+  finish(box(g,x,y,z+1,w-4.3,h-4.8,.44,c,.18),'wood')
   const ax=w/2-2.15,ay=h/2-2.4
   for(const s of [-1,1]){
     rod(g,[x-ax,y+s*ay,z+1.28],[x+ax,y+s*ay,z+1.28],.12,'324563')
@@ -18,24 +18,37 @@ export function cupboard(g,x,y,z,w,h,c='476880'){
   }
 }
 export function bottle(g,x,y,z,h,r,c='7596bc',cap='384975'){
-  cyl(g,x,y+.33*h,z,r,h*.66,c)
-  cyl(g,x,y+h*.73,z,r*.58,h*.14,c,r)
+  finish(cyl(g,x,y+.33*h,z,r,h*.66,c),'glaze')
+  finish(cyl(g,x,y+h*.73,z,r*.58,h*.14,c,r),'glaze')
   cyl(g,x,y+h*.86,z,r*.59,h*.13,c)
   cyl(g,x,y+h*.95,z,r*.67,h*.1,cap)
+  ring(g,x,y+h*.856,z,r*.62,.18,'a8b5c4')
+  ring(g,x,y+h*.91,z,r*.66,.12,'c4baca')
   cyl(g,x,y+h*.36,z,r+.08,h*.26,'a3b4c9',r+.08,false)
-  box(g,x,y+.37*h,z+r+.15,r*1.17,.54,.2,cap,0,false)
+  for(const s of [-1,1])ring(g,x,y+h*(.36+s*.112),z,r+.086,.13,cap)
+  orb(g,x,y+.36*h,z+r+.14,r*.52,r*.5,.24,cap,false)
+  for(const s of [-1,1])orb(g,x+s*r*.17,y+.36*h,z+r+.39,r*.19,r*.075,.062,'c9c8ca',false).rotation.z=s*.83
   box(g,x-r*.53,y+h*.25,z+r*.85,.57,h*.37,.16,'bccbe2',0,false)
 }
 export function jar(g,x,y,z,r,h,c,cap='495378'){
-  cyl(g,x,y+h*.45,z,r,h*.89,c)
+  finish(cyl(g,x,y+h*.45,z,r,h*.89,c),'glaze')
   cyl(g,x,y+h*.944,z,r*1.08,h*.12,cap)
   box(g,x,y+h*.42,z+r*.99,r*1.37,h*.34,.25,'b2adc4',.12,false)
   box(g,x,y+h*.42,z+r*1.04,r*.94,h*.043,.3,'63729b',0,false)
 }
 export function cup(g,x,y,z,r,c,handle=true){
-  cyl(g,x,y+r*1.05,z,r,2.1*r,c,.86*r)
-  cyl(g,x,y+r*2.105,z,r*.84,.09,'37466d',r*.84,false)
+  finish(cyl(g,x,y+r*1.05,z,r,2.1*r,c,.86*r,true,24,true),'glaze')
+  cyl(g,x,y+r*1.49,z,r*.944,.11,'37466d',r*.944,false)
+  cyl(g,x,y+.12,z,r*.86,.24,c,r*.86,false)
   ring(g,x,y+r*2.11,z,r*.93,.22,'a9bfe0')
+  ring(g,x,y+r*.25,z,r*.872,.14,'53668e')
+  if(Math.cos(x+z)>-.1){
+    ring(g,x,y+r*1.55,z,r*.962,.21,'a3b7d3')
+    for(let j=0;j<8;j++){
+      const a=j*PI/4
+      orb(g,x+r*.936*Math.sin(a),y+r*1.11,z+r*.936*Math.cos(a),.37,.61,.37,j%2?'b1bfce':'576b91',false)
+    }
+  }
   if(handle)ring(g,x+r,y+r*1.06,z,r*.63,.59,c).rotation.x=0
 }
 export function plates(g,x,y,z,count=4,r=9){
@@ -53,44 +66,75 @@ export function books(g,x,y,z,w,h){
     i+=th+.24
   }
 }
-export function leaf(g,x,y,z,length,width,azimuth,tilt,c){
-  const p=group(g,x,y,z,azimuth)
+export function leaf(g,x,y,z,length,width,azimuth,tilt,c,heart=false){
+  const p=finish(group(g,x,y,z,azimuth),'foliage')
   p.rotation.order='YXZ'
   p.rotation.x=tilt
-  const a=[0,0,0],b=[0,length*.54,.14*length],d=[0,length,.29*length]
-  for(const s of [-1,1]){
-    const u=[width*s,length*.37,0],v=[width*s*.81,length*.69,.07*length]
-    patch(p,[a,u,b],c)
-    patch(p,[b,u,v,d],c)
-    rod(p,a,u,.11,'323956')
-    rod(p,u,v,.11,'323956')
-    rod(p,v,d,.11,'323956')
+  // Fold the two halves around a raised midrib and curl the tip down.
+  const bend=heart?.22:c.startsWith('+')?.14:.32+.11*Math.sin(azimuth*3)
+  const vein=[],stripe=[]
+  for(let i=0;i<=10;i++){
+    const t=i/10,h=length*(t-bend*t*t*t*.58),z=length*bend*t*t*1.37
+    vein.push([0,h,z])
+    stripe.push([.28*(1-t),h,z+.045])
   }
-  rod(p,a,b,.12,'739d8e')
+  for(const s of [-1,1]){
+    const edge=[],inside=[]
+    for(let i=0;i<=10;i++){
+      const t=i/10
+      const a=heart?[0,.62,.92,1,.98,.86,.73,.55,.39,.18,0][i]:Math.pow(Math.sin(t*PI),.76)*(1.09-.17*t)
+      const w=width*a*(1+.041*Math.sin(t*12+s*2))
+      const h=vein[i][1]-(heart?Math.sin(Math.min(1,t*2)*PI)*2.6:0)
+      const z=vein[i][2]-w*(.3+.16*s)+s*.43*Math.sin(t*PI)
+      edge.push([w*s,h,z])
+      inside.push([w*s*.956,h,z+.016])
+    }
+    if(s<0)ribbon(p,edge,vein,c)
+    else ribbon(p,vein,edge,c)
+    ribbon(p,edge,inside,c.startsWith('+')?'+23596b':'343854')
+  }
+  ribbon(p,vein,stripe,c.startsWith('+')?'+7ab389':'89ab86')
 }
 export function plant(g,x,y,z,size=1,ivy=0){
   const p=group(g,x,y,z)
   p.scale.setScalar(size)
-  cyl(p,0,6,0,8,12,'8b7f98',5.9)
-  cyl(p,0,11,0,8.44,2.5,'ab97a6')
+  const cool=Math.sin(x*35+z*26)>0
+  finish(cyl(p,0,6,0,8,12,cool?'8299ad':'a07880',5.9),'glaze')
+  cyl(p,0,11,0,8.44,2.5,cool?'a5abc2':'bc9290')
   cyl(p,0,12.3,0,7.38,.25,'322f48')
+  ring(p,0,2,0,6.3,.21,cool?'51678d':'84566b')
+  ring(p,0,8.3,0,7.4,.28,'c2aec0')
+  for(let j=0;j<12;j++){
+    const a=j*PI/6
+    const dot=orb(p,6.93*Math.cos(a),5.9,6.93*Math.sin(a),.54,1.1,.52,'d4bfbc',false)
+    dot.rotation.z=j%2?.38:-.38
+  }
+  const canopy=finish(group(p),'foliage')
   for(let i=0;i<16;i++){
-    const a=tau*i/16
-    leaf(p,0,12,0,13+rand()*14,3+rand()*2,a,.15+rand()*1.3,pick(['417775','5a8e8a','698c81','365e79','769478']))
+    const a=tau*i*.382+x+z
+    const l=13+rand()*12,w=3.5+rand()*2,tilt=.08+rand()*1.41
+    const c=pick(['31746e','438979','58947d','365873','7c9c69','83a877'])
+    const v=group(canopy,0,12,0,a)
+    if(ivy){
+      const h=l*.34
+      rod(v,[0,0,0],[0,h,tilt*6],.29,'426568')
+      leaf(v,0,h,tilt*6,l*.64,w*1.14,0,tilt+.26,c,true)
+    }else leaf(v,0,0,0,l,w*(cool?.85:1.24),0,tilt,c,!cool)
   }
   for(let k=0;k<ivy;k++){
-    const x=(k-ivy*.5)*6
-    const n=7+Math.floor(rand()*5)
+    const x=(k-(ivy-1)*.5)*8
+    const n=5+Math.floor(rand()*4)
     const points=[[0,15,0],[x,16,10]]
     for(let i=1;i<n;i++){
-      const pos=[x+2*Math.sin(i*1.5+k),16-i*4.9,13+Math.cos(i+k)]
+      const pos=[x+3.4*Math.sin(i*1.27+k),16-i*5.37,13+Math.cos(i+k)]
       points.push(pos)
-      leaf(p,...pos,9+rand()*4,3.4,i%2?1.35:-1.35,1.9+rand()*.55,pick(['659480','82ab80','5a8a77','adc28e']))
+      leaf(canopy,...pos,11+rand()*4-i*.39,4.6,(i%2?1.15:-1.15),1.81+rand()*.51,pick(['659480','82ab80','5a8a77','adc28e']),true)
     }
-    tube(p,points,.39,'485d6b')
+    tube(canopy,points,.31,'425b60')
   }
 }
 export function fabric(g,x,y,z,w,h,c,band){
+  g=finish(group(g),'linen')
   const profiles=[]
   for(let i=0;i<=14;i++){
     const u=i/14,dx=(u-.5)*w
@@ -106,4 +150,3 @@ export function fabric(g,x,y,z,w,h,c,band){
     rod(g,a[4],b[4],.16,'30304f')
   }
 }
-

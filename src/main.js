@@ -18,24 +18,34 @@ createRoom(canvas).then(start).catch(error => {
 })
 
 function start({audio,resize,draw}) {
-  let pitch = clamp(option('pitch',homePitch),-90,90)
-  let yaw = shortest(option('yaw',0))
-  let fov, targetFov, homeFov, autoFov
+  let city = params.has('city'), previousView
+  const harborPitch=-3
+  function harborYaw(ratio=canvas.clientWidth/canvas.clientHeight){
+    return 83.5+18.5*clamp((ratio-.82)/.54,0,1)
+  }
+  let pitch = clamp(option('pitch',city?harborPitch:homePitch),-90,90)
+  let yaw = shortest(option('yaw',city?harborYaw():0))
+  let fov, targetFov, homeFov, autoFov, harborFov, harborLimit, ratio
   let tour = false, returning = false, hidden = params.has('clean')
   let dirty = true, idleTimer, velocityX = 0, velocityY = 0
-  let running = true, elapsed = Math.max(0,option('time',0))
+  let running = true, elapsed = Math.max(0,option('time',city?10:0))
   const pointers = new Map()
   const keys = new Set()
 
   function size() {
     const w = canvas.clientWidth, h = canvas.clientHeight
-    const ratio = w/h
+    if(city && ratio && Math.abs(yaw-harborYaw(ratio))<.01) yaw=harborYaw(w/h)
+    ratio = w/h
     const lens = degrees => Math.atan(Math.tan(degrees*rad/2)/ratio)*2/rad
-    const zoomRatio = homeFov ? Math.tan(targetFov*rad/2)/Math.tan(homeFov*rad/2) : null
+    const original = city ? harborFov : homeFov
+    const zoomRatio = original ? Math.tan(targetFov*rad/2)/Math.tan(original*rad/2) : null
     homeFov = Math.min(96, 2*Math.atan(Math.max(360,640/ratio)/focal)/rad)
     autoFov = clamp(lens(88),57,94)
-    const next = zoomRatio ? 2*Math.atan(Math.tan(homeFov*rad/2)*zoomRatio)/rad : option('fov',homeFov)
-    fov = targetFov = clamp(next,28,100)
+    harborFov = Math.min(43,lens(62))
+    harborLimit = Math.min(46,lens(70))
+    const base = city ? harborFov : homeFov
+    const next = zoomRatio ? 2*Math.atan(Math.tan(base*rad/2)*zoomRatio)/rad : option('fov',base)
+    fov = targetFov = limitFov(next)
     resize(w,h)
     dirty = true
   }
@@ -81,9 +91,29 @@ function start({audio,resize,draw}) {
     $('tour').setAttribute('aria-pressed',String(active))
     state('tour',active,active?'Stop auto tour':'Start auto tour')
   }
+  function limitFov(value){
+    return city ? clamp(value,Math.min(12,harborFov*.5),harborLimit) : clamp(value,28,100)
+  }
+  function cityButton(){
+    $('city').setAttribute('aria-pressed',String(city))
+    $('city').setAttribute('aria-label',city?'Return inside (C)':'Harbor view (C)')
+  }
+  function switchView(){
+    setTour(false)
+    if(!city) previousView={yaw,pitch,zoom:Math.tan(fov*rad/2)/Math.tan(homeFov*rad/2)}
+    city=!city
+    cityButton()
+    const resume=city?null:previousView
+    yaw=resume?.yaw ?? (city?harborYaw():0)
+    pitch=resume?.pitch ?? (city?harborPitch:homePitch)
+    fov=targetFov=resume ? limitFov(2*Math.atan(Math.tan(homeFov*rad/2)*resume.zoom)/rad) : (city?harborFov:homeFov)
+    dirty=true
+  }
+  cityButton()
+  $('city').onclick=switchView
   function zoom(factor) {
     setTour(false)
-    targetFov = clamp(2*Math.atan(Math.tan(targetFov*rad/2)*factor)/rad,28,100)
+    targetFov = limitFov(2*Math.atan(Math.tan(targetFov*rad/2)*factor)/rad)
   }
   $('play').onclick = () => {
     running = !running
@@ -91,8 +121,9 @@ function start({audio,resize,draw}) {
     syncAudio()
   }
   $('sound').onclick = () => {audio.muted = !audio.muted; syncAudio()}
-  $('home').onclick = () => {setTour(false); returning = true}
+  $('home').onclick = () => {if(city)switchView(); setTour(false); returning = true}
   $('tour').onclick = () => {
+    if(city)switchView()
     setTour(!tour)
     if(tour && !running) {running=true; syncAudio()}
   }
@@ -177,7 +208,7 @@ function start({audio,resize,draw}) {
     zoom(Math.exp(e.deltaY*(e.deltaMode ? .04 : .001)))
     activity()
   }, {passive:false})
-  const actions = {Home:'home',r:'home',' ':'play',m:'sound',t:'tour',f:'fullscreen'}
+  const actions = {Home:'home',r:'home',' ':'play',m:'sound',c:'city',t:'tour',f:'fullscreen'}
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey) return
     const key = e.key.length===1 ? e.key.toLowerCase() : e.key
@@ -238,16 +269,23 @@ function start({audio,resize,draw}) {
       dirty=true
     }
     if(dirty||running){
-      draw(yaw,pitch,fov,elapsed)
+      if(city){
+        // Keep the highest and lowest corners inside the painted sky arc.
+        const vf=fov/2
+        pitch=clamp(pitch,-31+vf,21-vf)
+        const angle=Math.abs(pitch)*rad
+        const span=Math.atan(ratio*Math.tan(vf*rad)/(Math.cos(angle)-Math.sin(angle)*Math.tan(vf*rad)))/rad
+        yaw=clamp(yaw,60.5+span,144.5-span)
+      }
+      draw(yaw,pitch,fov,elapsed,city)
       $('needle').style.transform = 'rotate('+(-yaw)+'deg)'
       dirty=false
     }
     requestAnimationFrame(frame)
   }
   playback()
-  if(params.has('tour')) setTour(true)
+  if(!city && params.has('tour')) setTour(true)
   frame(performance.now())
   viewer.classList.add('ready')
   showControls()
 }
-

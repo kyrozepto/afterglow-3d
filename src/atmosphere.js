@@ -40,9 +40,9 @@ export function swallows(windowPane) {
       bird.rotation.y=.58
       windowPane.add(bird)
       return t=>{
-        const flight=(t+2)%22
-        bird.visible=flight<20
-        const x=-561+flight*61+dx
+        const flight=(t+4)%24
+        bird.visible=flight<22
+        const x=-1020+flight*78+dx
         const y=dy+9*Math.sin(t*.86+i*.42)+14*Math.sin(x*.009)
         bird.position.set(x,y,10)
         const glide=THREE.MathUtils.smoothstep(Math.sin(2*t+i),-.83,-.19)
@@ -62,7 +62,7 @@ export function particles(parent,bubbles=false) {
   }
   const geometry=new THREE.BufferGeometry()
   const positions=[],seeds=[]
-  const count=bubbles?22:220
+  const count=bubbles?22:295
   for(let i=0;i<count;i++){
     if(bubbles)positions.push((i%3?70:-88)+random()*9,0,4+random()*12)
     else positions.push(random()*1.74-.87,random()*1.65-.9,random()*1.17-.34)
@@ -92,9 +92,9 @@ export function particles(parent,bubbles=false) {
           p.x+=.042*sin(t)+.019*sin(1.8*t);
           p.y+=.082*cos(.62*t)+.037*sin(1.6*t);
           p.z+=.051*cos(t*.65);
-          float light=smoothstep(-.7,.49,p.x);
-          size=.001+.0016*seed.x;
-          alpha=(.12+.53*light)*pow(.5+.5*sin(t*1.6),1.5);
+          float light=smoothstep(-.79,.56,p.x)+.4*(1.-smoothstep(.0,.5,abs(p.z+.27)));
+          size=.00136+.0025*seed.x;
+          alpha=(.16+.59*light)*pow(.5+.5*sin(t*1.6),1.5);
         #endif
         vec4 mv=modelViewMatrix*vec4(p,1.);
         gl_Position=projectionMatrix*mv;

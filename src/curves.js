@@ -4,7 +4,7 @@ import * as T from 'three'
 // directly into a mesh. All control points are authored in camera coordinates.
 const palette = new Map()
 function rgb(hex){
-  if(!palette.has(hex))palette.set(hex,new T.Color('#'+hex).toArray())
+  if(!palette.has(hex))palette.set(hex,new T.Color('#'+hex).convertLinearToSRGB().toArray())
   return palette.get(hex)
 }
 export const ink='302748'
@@ -29,7 +29,42 @@ export function spline(data){
 export function cel(parent,order,ox=0,oy=0){
   const points=[],colors=[],ids=[]
   const geo=new T.BufferGeometry()
-  const mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,transparent:true,forceSinglePass:true})
+  const shadow=order<10
+  const mat=new T.ShaderMaterial({
+    vertexColors:true,side:T.DoubleSide,depthTest:false,depthWrite:false,transparent:true,forceSinglePass:true,
+    uniforms:{origin:{value:new T.Vector2(ox,oy)}},
+    vertexShader:`
+      uniform vec2 origin;
+      varying vec2 v;
+      varying vec3 paint;
+      void main(){
+        v=position.xy+origin;
+        paint=color;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:shadow ? 'void main(){gl_FragColor=vec4(.23,.175,.29,1.);}' : `
+      varying vec2 v;
+      varying vec3 paint;
+      void main(){
+        vec3 col=paint*vec3(.86,.91,1.);
+        // Warm light on the stove side, blue at the window, and a band
+        // of gold on the cat. Keep ink dark through both light sources.
+        float face=1.-smoothstep(4.,123.,length(v-vec2(595.,215.)));
+        float stove=1.-smoothstep(20.,119.,length(v-vec2(554.,305.)));
+        float rim=smoothstep(681.,728.,v.x-.04*(v.y-249.));
+        float gold=smoothstep(536.,631.,v.y);
+        float key=face*.78+stove*.73+.29*rim+.40*gold;
+        col+=vec3(.35,.133,.026)*key*smoothstep(.095,.61,paint.r);
+        col+=vec3(.025,.084,.139)*rim*(1.-gold);
+        col*=1.-.16*smoothstep(341.,516.,v.y)*(1.-gold);
+        gl_FragColor=vec4(col,1.);
+      }`
+  })
+  // A single density even where the head and tail shadows overlap.
+  if(shadow){
+    mat.blending=T.CustomBlending
+    mat.blendEquation=T.MinEquation
+  }
   const mesh=new T.Mesh(geo,mat)
   mesh.position.set(ox,oy,0)
   mesh.renderOrder=order

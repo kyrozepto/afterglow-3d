@@ -12,11 +12,14 @@ async function open(options,query=''){
   page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
   await page.addInitScript(()=>{
     const create=document.createElement.bind(document)
+    const createNS=document.createElementNS.bind(document)
     window.visualMedia=[]
-    document.createElement=(name,...args)=>{
-      if(['img','video'].includes(name))window.visualMedia.push(name)
-      return create(name,...args)
+    function track(element){
+      if(['IMG','VIDEO'].includes(element.tagName))window.visualMedia.push(element)
+      return element
     }
+    document.createElement=(...args)=>track(create(...args))
+    document.createElementNS=(...args)=>track(createNS(...args))
     const Sound=window.Audio
     window.Audio=function(src){return window.clip=new Sound(src)}
     window.yaw=()=>-parseFloat(document.querySelector('#needle').style.transform.slice(7))
@@ -31,7 +34,14 @@ async function open(options,query=''){
 try {
   const page=await open({viewport:{width:800,height:450}})
   assert(await page.evaluate(()=>clip.loop && clip.muted && clip.tagName==='AUDIO' && !document.querySelector('video, img') && clip.duration>15))
-  assert.deepEqual(await page.evaluate(()=>window.visualMedia),[])
+  const media=await page.evaluate(()=>window.visualMedia.map(m=>[m.tagName,m.naturalWidth,m.naturalHeight,m.src.slice(0,26)]))
+  assert.equal(media.length,2,'Expected the print atlas and harbor horizon')
+  assert(media.some(([,w,h])=>w===h && w>=768),'Missing print atlas')
+  assert(media.some(([,w,h])=>w===3*h && h>=720),'Missing harbor horizon')
+  for(const [tag,,,source] of media){
+    assert(tag==='IMG' && /^(data:image\/webp|https?:)/.test(source))
+    if(url.startsWith('file:'))assert(source.startsWith('data:image/webp;base64,'))
+  }
   const beforeMotion=await page.screenshot({clip:{x:279,y:120,width:237,height:315}})
   await page.waitForTimeout(530)
   assert(!beforeMotion.equals(await page.screenshot({clip:{x:279,y:120,width:237,height:315}})),'No motion before unmuting')
@@ -49,8 +59,33 @@ try {
   assert(stats.channels[0].stdev>25,'Blank rendering')
   await page.mouse.move(400,250)
   await page.mouse.wheel(0,460)
-  await page.waitForTimeout(550)
-  assert(!paused.equals(await snap()),'Zoom did not change the projection')
+  // Wait for zoom easing to settle, including on slower software renderers.
+  let zoomed=await snap()
+  for(let n=0;n<24;n++){
+    await page.waitForTimeout(160)
+    const frame=await snap()
+    if(frame.equals(zoomed))break
+    zoomed=frame
+  }
+  assert(!paused.equals(zoomed),'Zoom did not change the projection')
+  await page.keyboard.press('c')
+  await page.waitForFunction(()=>yaw()>98)
+  assert.equal(await page.getAttribute('#city','aria-pressed'),'true')
+  const bay=await snap()
+  assert(!bay.equals(zoomed) && (await sharp(bay).stats()).channels[0].stdev>25,'Missing harbor')
+  await page.waitForTimeout(300)
+  assert(bay.equals(await snap()),'Harbor kept moving while paused')
+  await page.mouse.wheel(0,-2400)
+  await page.waitForTimeout(450)
+  assert(!bay.equals(await snap()),'Harbor zoom failed')
+  await page.keyboard.press('c')
+  await page.waitForFunction(()=>yaw()===0)
+  assert.equal(await page.getAttribute('#city','aria-pressed'),'false')
+  // Re-rendering a paused frame can round a few antialiased pixels differently.
+  const pixels=frame=>sharp(frame).removeAlpha().raw().toBuffer()
+  const original=await pixels(zoomed), restored=await pixels(await snap())
+  const difference=original.reduce((sum,x,i)=>sum+Math.abs(x-restored[i]),0)
+  assert(difference/original.length<.05,'Room framing was lost on return')
   await page.mouse.down()
   await page.mouse.move(40,140,{steps:6})
   await page.mouse.up()
@@ -75,6 +110,17 @@ try {
   await page.close()
   console.log('Desktop playback, audio, pause, zoom, drag, reset, tour, keys, fullscreen, loop and auto-hide passed.')
 
+  const port=await open({viewport:{width:800,height:450}},'?city&clean&time=12')
+  assert.equal(await port.getAttribute('#city','aria-pressed'),'true')
+  const water=()=>port.screenshot({clip:{x:155,y:220,width:280,height:110}})
+  const still=await water()
+  await port.waitForTimeout(430)
+  assert(!still.equals(await water()),'No movement on the bay')
+  await port.keyboard.press('Home')
+  await port.waitForFunction(()=>yaw()===0)
+  await port.close()
+  console.log('Harbor shortcut, direct link, pause, animation, zoom and return passed.')
+
   const phone=await open({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
   const client=await phone.context().newCDPSession(phone)
   const touch=(type,...points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x,y,id}))})
@@ -96,10 +142,17 @@ try {
   await phone.waitForFunction(()=>yaw()===0)
   await phone.tap('#play')
   await phone.waitForFunction(()=>document.querySelector('#play').ariaLabel==='Pause')
-  console.log('Portrait touch drag, pause, pinch, return and resume passed.')
+  await phone.tap('#city')
+  await phone.waitForFunction(()=>yaw()>82 && yaw()<85)
+  await phone.setViewportSize({width:844,height:390})
+  await phone.waitForFunction(()=>yaw()>98)
+  await phone.setViewportSize({width:390,height:844})
+  await phone.waitForFunction(()=>yaw()>82 && yaw()<85)
+  await phone.tap('#city')
+  await phone.waitForFunction(()=>yaw()===0)
+  console.log('Portrait touch drag, pause, pinch, resume, city toggle and orientation change passed.')
   assert.deepEqual(errors,[])
 } finally {
   if(errors.length) console.error(errors)
   await browser.close()
 }
-
