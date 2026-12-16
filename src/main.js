@@ -1,0 +1,251 @@
+import {createRoom, focal, homePitch} from './room.js'
+
+const $ = id => document.getElementById(id)
+const viewer = $('viewer')
+const canvas = document.querySelector('canvas')
+const clamp = (x,min,max) => Math.max(min,Math.min(max,x))
+const rad = Math.PI / 180
+const shortest = x => x-360*Math.round(x/360)
+const params = new URLSearchParams(location.search)
+function option(name, fallback){
+  const value = Number(params.get(name)??fallback)
+  return Number.isFinite(value) ? value : fallback
+}
+
+createRoom(canvas).then(start).catch(error => {
+  console.error(error)
+  $('loading').textContent = 'Unable to open the panorama. Try a browser with WebGL 2 and H.264 support.'
+})
+
+function start({video,resize,draw}) {
+  let pitch = clamp(option('pitch',homePitch),-90,90)
+  let yaw = shortest(option('yaw',0))
+  let fov, targetFov, homeFov, autoFov
+  let tour = false, returning = false, hidden = params.has('clean')
+  let dirty = true, idleTimer, velocityX = 0, velocityY = 0
+  const pointers = new Map()
+  const keys = new Set()
+
+  function size() {
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    const ratio = w/h
+    const lens = degrees => Math.atan(Math.tan(degrees*rad/2)/ratio)*2/rad
+    const zoomRatio = homeFov ? Math.tan(targetFov*rad/2)/Math.tan(homeFov*rad/2) : null
+    homeFov = Math.min(96, 2*Math.atan(Math.max(360,640/ratio)/focal)/rad)
+    autoFov = clamp(lens(88),57,94)
+    const next = zoomRatio ? 2*Math.atan(Math.tan(homeFov*rad/2)*zoomRatio)/rad : option('fov',homeFov)
+    fov = targetFov = clamp(next,28,100)
+    resize(w,h)
+    dirty = true
+  }
+  size()
+  window.addEventListener('resize',size)
+
+  function showControls(){
+    clearTimeout(idleTimer)
+    viewer.classList.toggle('quiet',hidden)
+    if(hidden) return
+    idleTimer = setTimeout(() => {
+      viewer.classList.add('explored')
+      const hovering = matchMedia('(hover:hover)').matches && viewer.querySelector('nav:hover')
+      if(!hovering && !viewer.querySelector('nav :focus-visible')){
+        viewer.classList.add('quiet')
+      }
+    }, 3400)
+  }
+  function activity(){
+    viewer.classList.add('explored')
+    showControls()
+  }
+  function state(id,active,label){
+    $(id).classList.toggle('active',active)
+    $(id).setAttribute('aria-label',label)
+  }
+  function playback(){
+    state('play',video.paused,video.paused?'Play':'Pause')
+    state('sound',!video.muted,video.muted?'Unmute':'Mute')
+    dirty = true
+  }
+  function play() {
+    video.play().catch(() => {
+      playback()
+      showControls()
+    })
+  }
+  function setTour(active){
+    returning = false
+    tour = active
+    velocityX = velocityY = 0
+    $('tour').setAttribute('aria-pressed',String(active))
+    state('tour',active,active?'Stop auto tour':'Start auto tour')
+  }
+  function zoom(factor) {
+    setTour(false)
+    targetFov = clamp(2*Math.atan(Math.tan(targetFov*rad/2)*factor)/rad,28,100)
+  }
+  $('play').onclick = () => {
+    if(video.paused) play()
+    else { video.pause(); setTour(false) }
+  }
+  $('sound').onclick = () => {video.muted = !video.muted}
+  $('home').onclick = () => {setTour(false); returning = true}
+  $('tour').onclick = () => {
+    setTour(!tour)
+    if(tour && video.paused) play()
+  }
+  if(!document.fullscreenEnabled) $('fullscreen').hidden = $('divider').hidden = true
+  $('fullscreen').onclick = () => {
+    if(!document.fullscreenEnabled) return
+    const result = document.fullscreenElement ? document.exitFullscreen() : viewer.requestFullscreen()
+    result.catch(()=>{})
+  }
+  document.addEventListener('fullscreenchange',()=>{
+    const full = !!document.fullscreenElement
+    state('fullscreen',full,full?'Exit fullscreen':'Fullscreen')
+  })
+  video.onplay = video.onpause = video.onvolumechange = playback
+  const controls = document.querySelector('nav')
+  // A swipe can suppress the browser's synthesized click on the very next
+  // tap. Activate a touch that ends on its starting button exactly once.
+  controls.addEventListener('touchend',event=>{
+    if(event.touches.length || !event.cancelable) return
+    const touch=event.changedTouches[0]
+    const button=event.target.closest('button')
+    if(button && button.contains(document.elementFromPoint(touch.clientX,touch.clientY))){
+      event.preventDefault()
+      button.click()
+    }
+  },{passive:false})
+  controls.addEventListener('click',event=>{
+    if(event.detail>0) canvas.focus({preventScroll:true})
+    activity()
+  })
+  document.addEventListener('focusin',showControls)
+
+  let lastMove, distance, moved
+  function span(){
+    const [a,b] = [...pointers.values()]
+    return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0) return
+    setTour(false)
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId,e)
+    lastMove = performance.now()
+    if(pointers.size===2) distance = span()
+    moved = pointers.size>1
+    viewer.classList.add('drag')
+    activity()
+  })
+  document.addEventListener('pointermove',e=>{
+    const prev = pointers.get(e.pointerId)
+    if(!prev) {if(e.pointerType==='mouse') showControls(); return}
+    pointers.set(e.pointerId,e)
+    if(pointers.size===2){
+      const next = span()
+      if(next>1 && distance>1) zoom(distance/next)
+      distance = next
+    } else if(pointers.size===1) {
+      const now = performance.now(), dt = Math.max(8,now-lastMove)
+      const deg = 2*Math.tan(fov*rad/2)/canvas.clientHeight/rad
+      const dx = (prev.clientX-e.clientX)*deg
+      const dy = (e.clientY-prev.clientY)*deg
+      yaw += dx
+      pitch = clamp(pitch+dy,-90,90)
+      velocityX = .65*velocityX+.35*dx*1000/dt
+      velocityY = .65*velocityY+.35*dy*1000/dt
+      lastMove = now
+      if(dx||dy) moved = true
+    }
+    if(moved) viewer.classList.add('quiet')
+    dirty = true
+  })
+  canvas.addEventListener('lostpointercapture',e=>{
+    pointers.delete(e.pointerId)
+    if(pointers.size) return
+    if(performance.now()-lastMove>65) velocityX=velocityY=0
+    viewer.classList.remove('drag')
+    if(moved || e.pointerType==='mouse') activity()
+    else showControls()
+  })
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault()
+    zoom(Math.exp(e.deltaY*(e.deltaMode ? .04 : .001)))
+    activity()
+  }, {passive:false})
+  const actions = {Home:'home',r:'home',' ':'play',m:'sound',t:'tour',f:'fullscreen'}
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey) return
+    const key = e.key.length===1 ? e.key.toLowerCase() : e.key
+    if(key===' ' && e.target.tagName==='BUTTON') return
+    if(key==='Tab') {hidden=false; showControls(); return}
+    if(key.startsWith('Arrow')){
+      setTour(false)
+      keys.add(key)
+    } else if(key==='=' || key==='+') zoom(.9)
+    else if(key==='-') zoom(1/.9)
+    else if(key==='h' && !e.repeat) hidden=!hidden
+    else if(actions[key]) {if(!e.repeat) $(actions[key]).click()}
+    else return
+    e.preventDefault()
+    activity()
+  })
+  window.addEventListener('keyup',e=>keys.delete(e.key))
+  window.addEventListener('blur',()=>keys.clear())
+
+  let last = performance.now(), previousTime = 0, loopStart = 0
+  function frame(now) {
+    const dt = Math.min(Math.max(now-last,0)*.001,.08)
+    last = now
+    const current = video.currentTime
+    if(current<previousTime-.5) loopStart+=video.duration
+    previousTime=current
+    if(tour){
+      yaw += dt*7.5
+      const kitchen = Math.pow(Math.max(0,Math.cos(yaw*rad)),6)
+      pitch+=(-9-14*kitchen-pitch)*(1-Math.exp(-dt*1.5))
+      targetFov = autoFov-6*kitchen
+      dirty = true
+    } else if(returning){
+      const k = 1-Math.exp(-dt*6)
+      yaw=shortest(yaw)*(1-k)
+      pitch+=(homePitch-pitch)*k
+      targetFov=homeFov
+      if(Math.abs(yaw)+Math.abs(pitch-homePitch)<.01){
+        yaw=0; pitch=homePitch; returning=false
+      }
+      dirty=true
+    } else if(keys.size) {
+      const speed = fov*dt*1.1
+      yaw+=speed*(keys.has('ArrowRight')-keys.has('ArrowLeft'))
+      pitch+=speed*(keys.has('ArrowUp')-keys.has('ArrowDown'))
+      dirty=true
+    } else if(!pointers.size && Math.hypot(velocityX,velocityY)>.05){
+      const drag = Math.exp(-11*dt)
+      yaw+=clamp(velocityX,-175,175)*(1-drag)/11
+      pitch+=clamp(velocityY,-175,175)*(1-drag)/11
+      velocityX*=drag
+      velocityY*=drag
+      dirty=true
+    }
+    pitch=clamp(pitch,-90,90)
+    if(fov!==targetFov){
+      fov+=(targetFov-fov)*(1-Math.exp(-dt*9))
+      if(Math.abs(targetFov-fov)<.005) fov=targetFov
+      dirty=true
+    }
+    if(dirty||!video.paused){
+      draw(yaw,pitch,fov,loopStart+current)
+      $('needle').style.transform = 'rotate('+(-yaw)+'deg)'
+      dirty=false
+    }
+    requestAnimationFrame(frame)
+  }
+  playback()
+  play()
+  if(params.has('tour')) setTour(true)
+  frame(performance.now())
+  viewer.classList.add('ready')
+  showControls()
+}

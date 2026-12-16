@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#222a47">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23394168'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffc282'/%3E%3Cpath d='M3 21H29M6 24H26' stroke='%23394168' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Afterglow · A kitchen in 360°</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <main id="viewer">
+    <canvas tabindex="0" aria-label="Animated apartment panorama. Drag or use the arrow keys to look around. Scroll or pinch to zoom. Home returns to the kitchen. Press H to toggle controls."></canvas>
+    <div id="loading" role="status"><span></span></div>
+    <div id="hint" aria-hidden="true">
+      <svg viewBox="0 0 32 24"><path d="M7 10c-3 1-5 2.4-5 4.2 0 3 6.3 5.2 14 5.2s14-2.2 14-5.2c0-1.8-2-3.2-5-4.2M4.6 6.8 7 10l-3 2.6M12 14V8a2 2 0 0 1 4 0v4-8a2 2 0 0 1 4 0v10"/></svg>
+      <span>Drag to look around</span>
+    </div>
+    <nav aria-label="Panorama controls">
+      <button id="play" aria-label="Pause">
+        <svg viewBox="0 0 24 24" class="off"><path fill="currentColor" stroke="none" d="M6 5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm8 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/></svg>
+        <svg viewBox="0 0 24 24" class="on"><path fill="currentColor" d="m7 4 12.5 8L7 20z"/></svg>
+      </button>
+      <button id="sound" aria-label="Unmute">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+      <i></i>
+      <button id="home" aria-label="Return to kitchen">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><g id="needle"><path fill="#ffcd99" stroke="#ffcd99" stroke-width="1" d="m12 5 2.7 7H9.3z"/><path fill="currentColor" stroke="none" d="m12 19 2.7-7H9.3z"/></g></svg>
+      </button>
+      <button id="tour" aria-label="Start auto tour" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M7.7 13.2C4 12.7 1.5 11.4 1.5 9.7c0-2.4 4.6-4.2 10.5-4.2s10.5 1.8 10.5 4.2c0 1.7-2.7 3.2-6 3.6M5 10.1l3 3.2-3.8 2.2"/><path d="m11 11 6 5-6 4z" fill="currentColor" stroke-width="1.3"/></svg>
+      </button>
+      <i id="divider"></i>
+      <button id="fullscreen" aria-label="Fullscreen">
+        <svg viewBox="0 0 24 24"><path class="off" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path class="on" d="M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5"/></svg>
+      </button>
+    </nav>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

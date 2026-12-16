@@ -1,0 +1,22 @@
+{
+  "name": "cozy-wp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An illustrated 360 degree apartment with the original animated kitchen and soundtrack",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --base=./ && node tools/portable.mjs",
+    "bake": "node tools/project.mjs bake",
+    "test": "node tools/test.mjs",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "sharp": "^0.35.6",
+    "vite": "^7.3.8"
+  }
+}
