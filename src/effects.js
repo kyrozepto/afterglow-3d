@@ -6,6 +6,26 @@ const defaults={
   grain:['Film grain',32]
 }
 
+export function slider(parent,id,name,initial,change){
+  const label=document.createElement('label')
+  const input=document.createElement('input')
+  const value=document.createElement('span')
+  input.type='range'
+  input.id=id
+  input.setAttribute('aria-label',name)
+  value.setAttribute('aria-hidden','true')
+  label.append(name,value,input)
+  parent.append(label)
+  function set(amount){
+    value.textContent=input.value=amount
+    input.style.setProperty('--amount',amount+'%')
+    change(amount)
+  }
+  set(initial)
+  input.oninput=()=>set(input.valueAsNumber)
+  return {input,set}
+}
+
 export function lensControls(enabled,redraw){
   const $=id=>document.getElementById(id)
   const panel=$('effects'), button=$('lens'), toggle=$('enableFx')
@@ -22,25 +42,9 @@ export function lensControls(enabled,redraw){
 
   const resets=[]
   for(const [key,[name,initial]] of Object.entries(defaults)){
-    const label=document.createElement('label')
-    const slider=document.createElement('input')
-    const value=document.createElement('span')
-    slider.type='range'
-    slider.id=key
-    slider.setAttribute('aria-label',name)
-    value.setAttribute('aria-hidden','true')
-    label.append(name,value,slider)
-    $('settings').append(label)
-    function set(amount){
-      value.textContent=slider.value=fx[key]=amount
-      slider.style.setProperty('--amount',amount+'%')
-    }
-    set(initial)
+    const {input,set}=slider($('settings'),key,name,initial,amount=>{fx[key]=amount})
     resets.push(()=>set(initial))
-    slider.oninput=()=>{
-      set(slider.valueAsNumber)
-      enable(true)
-    }
+    input.addEventListener('input',()=>enable(true))
   }
   $('resetFx').onclick=()=>{
     for(const reset of resets)reset()

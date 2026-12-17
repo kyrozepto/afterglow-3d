@@ -162,8 +162,8 @@ nav button[aria-expanded=true]::after { display: none }
 #effects button:hover { background: #ffffff2b }
 #effects button[aria-pressed=true] { background: #ffd295; color: #282038 }
 #effects label { display: block; margin: 3px 0 }
-#settings span { float: right; color: #ffd8a3; font-variant-numeric: tabular-nums }
-#settings input {
+#effects label span { float: right; color: #ffd8a3; font-variant-numeric: tabular-nums }
+#effects input {
   display: block;
   margin: 0;
   width: 100%;
@@ -173,7 +173,7 @@ nav button[aria-expanded=true]::after { display: none }
   appearance: none;
   background: linear-gradient(to right, #ffcf92 var(--amount), #ffffff36 var(--amount)) center/100% 3px no-repeat;
 }
-#settings input::-webkit-slider-thumb {
+#effects input::-webkit-slider-thumb {
   appearance: none;
   height: 13px;
   width: 13px;
@@ -181,7 +181,9 @@ nav button[aria-expanded=true]::after { display: none }
   background: #ffdcad;
   box-shadow: 0 1px 5px #140c2488;
 }
-#settings input::-moz-range-thumb { background: #ffdcad; border: none; border-radius: 50% }
+#effects input::-moz-range-thumb { background: #ffdcad; border: none; border-radius: 50% }
+#mix { border-top: 1px solid #ffffff24; padding-top: 10px; margin-top: 10px }
+#mix h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px }
 #effects.disabled #settings { opacity: .62 }
 #focusMark {
   position: fixed;

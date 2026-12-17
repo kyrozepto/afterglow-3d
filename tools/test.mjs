@@ -52,6 +52,21 @@ async function open(options,query=''){
     document.createElementNS=(...args)=>track(createNS(...args))
     const Sound=window.Audio
     window.Audio=function(src){return window.clip=new Sound(src)}
+    // Meter the room sounds without changing what reaches the speakers.
+    const connect=AudioNode.prototype.connect
+    AudioNode.prototype.connect=function(target,...rest){
+      if(target instanceof AudioDestinationNode){
+        window.meter=this.context.createAnalyser()
+        meter.fftSize=8192
+        connect.call(this,meter)
+      }
+      return connect.call(this,target,...rest)
+    }
+    window.loudness=()=>{
+      const data=new Float32Array(meter.fftSize)
+      meter.getFloatTimeDomainData(data)
+      return Math.sqrt(data.reduce((sum,x)=>sum+x*x,0)/data.length)
+    }
     window.yaw=()=>-parseFloat(document.querySelector('#needle').style.transform.slice(7))
   })
   if(url.startsWith('file:')) await page.context().setOffline(true)
@@ -78,7 +93,22 @@ try {
   assert(!beforeMotion.equals(await page.screenshot({clip:{x:279,y:120,width:237,height:315}})),'No motion before input')
   await page.keyboard.press('Shift')
   await page.waitForFunction(()=>!clip.muted&&!clip.paused)
+  await page.waitForFunction(()=>meter.context.state==='running' && loudness()>.002)
+  await page.evaluate(()=>{
+    const slider=document.getElementById('ambience')
+    slider.value=0
+    slider.dispatchEvent(new Event('input'))
+  })
+  await page.waitForFunction(()=>loudness()<1e-4)
+  assert(await page.evaluate(()=>!clip.paused && clip.volume>.1),'Room volume changed the music')
+  await page.evaluate(()=>{
+    const slider=document.getElementById('ambience')
+    slider.value=80
+    slider.dispatchEvent(new Event('input'))
+  })
+  await page.waitForFunction(()=>loudness()>.002)
   await page.click('#sound')
+  await page.waitForFunction(()=>meter.context.state==='suspended')
   await page.keyboard.press('Shift')
   assert(await page.evaluate(()=>clip.muted && clip.paused),'Input overrode manual mute')
   await page.click('#sound')

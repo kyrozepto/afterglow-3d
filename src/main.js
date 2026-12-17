@@ -1,5 +1,6 @@
 import {createRoom,focal,homePitch,roomHeading} from './room.js'
-import {lensControls} from './effects.js'
+import {lensControls,slider} from './effects.js'
+import {ambience} from './ambience.js'
 import {Walker} from './walk.js'
 
 const $ = id => document.getElementById(id)
@@ -16,7 +17,7 @@ function option(name, fallback){
 
 createRoom(canvas).then(start).catch(error => {
   console.error(error)
-  $('loading').textContent = 'Unable to open the panorama. Try a browser with WebGL 2 and AAC support.'
+  $('loading').textContent = 'Unable to open the panorama. Try a browser with WebGL 2 support.'
 })
 
 function start({audio,resize,draw}) {
@@ -39,6 +40,11 @@ function start({audio,resize,draw}) {
   const pointers = new Map()
   const keys = new Set()
   const {fx,close:closeLens}=lensControls(params.get('fx')!=='0',()=>{dirty=true})
+
+  const room=ambience()
+  // Squared, because loudness follows the logarithm of amplitude.
+  slider($('mix'),'music','Music',65,value=>{audio.volume=(value/100)**2})
+  slider($('mix'),'ambience','Room sounds',80,value=>{room.volume=(value/100)**2*1.5})
 
   function size() {
     fx.spot=null
@@ -89,6 +95,7 @@ function start({audio,resize,draw}) {
     dirty = true
   }
   function syncAudio() {
+    room.enable(running && !audio.muted)
     if(running && !audio.muted){
       audio.currentTime=elapsed%(audio.duration||Infinity)
       audio.play().catch(error=>{
@@ -102,9 +109,10 @@ function start({audio,resize,draw}) {
     playback()
   }
   function unlockMusic(event){
-    if(!running || audio.muted || !audio.paused)return
+    if(!running || audio.muted || (!audio.paused && !room.waiting))return
     if(event.target.closest?.('#sound,#play') || ['m','M',' '].includes(event.key))return
-    syncAudio()
+    if(audio.paused)syncAudio()
+    else room.enable(true)
   }
   for(const type of ['keydown','pointerdown','pointerup','click']){
     document.addEventListener(type,unlockMusic,{capture:true,passive:true})
@@ -419,6 +427,7 @@ function start({audio,resize,draw}) {
       if(Math.abs(targetFov-fov)<.005) fov=targetFov
       dirty=true
     }
+    room.update(elapsed,roomHeading(yaw),city,walking()?walker:null)
     if(dirty||running){
       if(city){
         // Keep the highest and lowest corners inside the painted sky arc.

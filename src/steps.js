@@ -102,3 +102,7 @@ export function walk(t){
   const plants=[shoe(route,-1,u),shoe(route,1,u)]
   return {x,z,yaw,plants,chest,look,sway,bob,drive,swing,lag,active}
 }
+
+// Touchdown times and places, for the sound of the slippers.
+export const footfalls=moves.flatMap(([start,end,route])=>
+  route.steps.map(([,land,,x,z])=>({t:start+land*(end-start),x,z})))

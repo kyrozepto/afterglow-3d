@@ -116,3 +116,7 @@ export function prowl(t){
   const paw=(side,front)=>feet[(side>0?2:0)+(front?1:0)]
   return {x,z,yaw,phase,active,look,trail,twist,paw}
 }
+
+// Forepaw landings, for the bell on the cat's collar.
+export const pawfalls=routes.flatMap(({legs})=>[legs[1],legs[3]].flatMap(steps=>
+  steps.map(({land,to})=>({t:land,x:to.at.x,z:to.at.z}))))
