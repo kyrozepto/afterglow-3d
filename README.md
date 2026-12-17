@@ -2,7 +2,7 @@
 
 Open **Afterglow.html** in a WebGL 2 browser. This self-contained version works offline. You start facing the kitchen in first person. Music is on by default. If the browser blocks audible autoplay, the first movement, tap or keypress starts the soundtrack. Press **M** to mute it.
 
-The cook and the cat share a 96-second routine. Watch the cook lift noodles, step away to fetch scallions and return to season the pot. The cat stretches, washes a paw and bats a ball of yarn before coming over for a scratch. The original soundtrack loops independently.
+The cook and the cat share a 96-second routine. Watch the cook lift noodles, step away to fetch scallions and return to season the pot. The cat stretches, washes a paw and bats a ball of yarn before coming over for a scratch. The soundtrack loops independently.
 
 Press **C** or tap the skyline icon to look out over the harbor. Use it again to return to the same spot in the apartment. The harbor view keeps the sunset in frame on narrow screens.
 
@@ -25,7 +25,7 @@ The aperture icon opens **Lens effects**. Adjust depth of field, chromatic aberr
 | + / − | Zoom in or out |
 | Home or R | Return to the original view |
 | Space | Pause or resume the animation |
-| M | Toggle the original soundtrack |
+| M | Toggle the soundtrack |
 | C | Switch between the apartment and the harbor |
 | L | Toggle lens effects |
 | Escape | Release the mouse or close the lens settings |
@@ -37,7 +37,7 @@ The aperture icon opens **Lens effects**. Adjust depth of field, chromatic aberr
 
 Three.js draws the apartment, characters and outdoor scenery in real time. The opening view frames the cook, the waterfront beyond the kitchen and the dinner table. In walk mode the camera moves through the apartment and hallway at an eye height of 164 cm. Narrow displays reveal more of the ceiling and floor.
 
-The original MP4 served as the visual and timing reference. It is excluded from both builds. The viewer plays the extracted soundtrack in `src/kitchen.m4a`. Animation runs independently of audio playback. Two images supply the [printed illustrations](src/prints.webp) and the [distant harbor skyline](src/bay.webp). The [print prompt](art/prints.md) and [skyline prompt](art/bay.md) are included. Both images and the soundtrack are embedded in the offline HTML.
+The original MP4 served as the visual and timing reference. It is excluded from both builds. The viewer plays the soundtrack in `src/kitchen.mp3`. Animation runs independently of audio playback. Two images supply the [printed illustrations](src/prints.webp) and the [distant harbor skyline](src/bay.webp). The [print prompt](art/prints.md) and [skyline prompt](art/bay.md) are included. Both images and the soundtrack are embedded in the offline HTML.
 
 - `src/model.js` builds and batches meshes, ink contours and cel shading. The room uses centimetres.
 - `src/walk.js` moves the viewer, handles collisions and sets the camera sway from the distance traveled. The cook has space to work between the stove and sink.

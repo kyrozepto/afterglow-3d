@@ -2,7 +2,7 @@
   "name": "cozy-wp",
   "version": "1.0.0",
   "private": true,
-  "description": "An illustrated 360 degree apartment with the original animated kitchen and soundtrack",
+  "description": "An illustrated 360 degree apartment with the original animated kitchen and a looping soundtrack",
   "scripts": {
     "dev": "vite",
     "build": "vite build --base=./ && node tools/portable.mjs",

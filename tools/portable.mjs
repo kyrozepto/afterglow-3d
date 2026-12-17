@@ -2,8 +2,8 @@ import {readFileSync, writeFileSync,readdirSync} from 'node:fs'
 const load = path => readFileSync('dist/'+path,'utf8')
 let html = load('index.html')
 const license = readFileSync('node_modules/three/LICENSE','utf8')
-const audio=readdirSync('dist/assets').find(file=>file.endsWith('.m4a'))
-const embedded='data:audio/mp4;base64,'+readFileSync('dist/assets/'+audio).toString('base64')
+const audio=readdirSync('dist/assets').find(file=>file.endsWith('.mp3'))
+const embedded='data:audio/mpeg;base64,'+readFileSync('dist/assets/'+audio).toString('base64')
 html = html.replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/, (_,path)=>'<style>'+load(path)+'</style>')
   .replace(/<script type="module"[^>]*src="([^"]+)"[^>]*><\/script>/, (_,path)=>
     '<!-- Three.js\n'+license+'-->\n<script type="module">'+

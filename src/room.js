@@ -7,7 +7,7 @@ import {loadSurfaces} from './surfaces.js'
 import {harbor} from './harbor.js'
 import {lens} from './lens.js'
 import {bakeLight} from './lighting.js'
-import soundtrack from './kitchen.m4a?url'
+import soundtrack from './kitchen.mp3?url'
 
 // View angles are relative to the opening shot.
 export const homePitch=-21.8, focal=726

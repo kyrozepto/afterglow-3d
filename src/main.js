@@ -90,7 +90,7 @@ function start({audio,resize,draw}) {
   }
   function syncAudio() {
     if(running && !audio.muted){
-      audio.currentTime=elapsed%15.084
+      audio.currentTime=elapsed%(audio.duration||Infinity)
       audio.play().catch(error=>{
         // A browser may require a gesture before audible playback. Leave
         // music enabled so the next input can start it in sync.
