@@ -13,20 +13,9 @@ vec3 canopy(vec3 c,vec3 eye){
   float edge=patchwork.b+.62*(leaves.b-.5)+.27*(leaves.a-.5);
   if(d<.54+(edge-.5)*.96)discard;
   float lit=patchwork.g*.44+patchwork.b*.23+leaves.b*.36+leaves.a*.11+.13*n.y;
-  vec3 sun=p.x>400.?vec3(.21,.105,.132):vec3(.029,.103,.151);
+  vec3 sun=vec3(.21,.105,.132);
   float dab=smoothstep(.63,.67,lit)*.42+smoothstep(.725,.752,lit)*.5;
   return c*(.75+.29*patchwork.g)+sun*dab;
-}
-
-vec3 skyline(vec3 c){
-  float horizon=smoothstep(470.,1880.,length(p.xz));
-  float facing=smoothstep(.49,1.,normalize(p.xz).x);
-  vec3 haze=mix(vec3(.32,.39,.7),vec3(.9,.51,.65),facing);
-  float height=smoothstep(-12.,161.,p.y);
-  float sunset=exp(-abs(p.z+.28*p.x)*.003)*facing;
-  c*=.76+.23*height;
-  c+=vec3(.071,.048,.057)*(n.z+.5)*facing;
-  return mix(c,haze,horizon*.36+sunset*(.058+height*.18));
 }
 
 vec2 plane(vec3 N){

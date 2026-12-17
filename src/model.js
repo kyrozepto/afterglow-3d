@@ -25,7 +25,7 @@ function cache(key,make){
   if(!shapes.has(key))shapes.set(key,make())
   return shapes.get(key)
 }
-function part(g,geo,x,y,z,c,outline=true){
+export function part(g,geo,x,y,z,c,outline=true){
   if(typeof c!=='string')throw Error('Invalid palette colour at '+[x,y,z,c])
   const obj=new T.Object3D()
   obj.position.set(x,y,z)
@@ -156,16 +156,17 @@ const fragmentShader=`
   ${interior}
   ${facade}
   void main(){
+    vec3 view=vec3(.898794*cameraPosition.x+.438371*cameraPosition.z,cameraPosition.y,
+                    -.438371*cameraPosition.x+.898794*cameraPosition.z);
+    vec3 eye=normalize(view-p);
     if(dye.a>.5){
       vec3 glow=dye.rgb;
-      if(abs(detail.z-9.)<.5)glow=canopy(glow,normalize(vec3(0.,212.,0.)-p));
-      if(abs(detail.z-19.)<.5)glow=skyline(glow);
+      if(abs(detail.z-9.)<.5)glow=canopy(glow,eye);
       if(detail.z>24.5)glow=waterfront(glow);
       if(dye.a>1.5)glow*=.87+.13*sin(time*1.29+floor(p.x*.1)+floor(p.y*.05));
       gl_FragColor=vec4(glow,1.);
       return;
     }
-    vec3 eye=normalize(vec3(0.,212.,0.)-p);
     vec3 N=normalize(n);
     if(dot(N,eye)<0.)N=-N;
     vec3 c=surfaceColor(dye.rgb,N);

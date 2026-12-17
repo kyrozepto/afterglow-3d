@@ -15,7 +15,7 @@ canvas { display: block; touch-action: none; outline: none; cursor: grab }
 #loading { display: grid; place-items: center; background: #202845; transition: opacity .4s; pointer-events: none }
 #loading span { border-radius: 50%; width: 1rem; height: 1rem; background: #ffdeb2; box-shadow: 0 0 30px #ffaf76; animation: pulse 1s infinite alternate }
 @keyframes pulse { to { opacity: .4; transform: scale(.65) } }
-#hint, nav {
+#hint, #walkHint, nav {
   position: fixed;
   bottom: var(--edge);
   display: flex;
@@ -38,6 +38,49 @@ canvas { display: block; touch-action: none; outline: none; cursor: grab }
   pointer-events: none;
 }
 nav { right: max(24px, env(safe-area-inset-right)); padding: 5px }
+#walkHint {
+  pointer-events: none;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: auto;
+  top: max(20px, env(safe-area-inset-top));
+  padding: 10px 17px;
+  white-space: nowrap;
+  font-size: clamp(12px, 3vw, 14px);
+}
+#stick, #walkHint, #walkHint .touch, .walking #hint { display: none }
+.walking #walkHint { display: flex; animation: walkHelp 5s both }
+@keyframes walkHelp {
+  0%, 100% { opacity: 0 }
+  7%, 86% { opacity: 1 }
+}
+@media (any-pointer: coarse) {
+  #walkHint .keyboard { display: none }
+  #walkHint .touch { display: block }
+  .walking #stick {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    left: max(24px, env(safe-area-inset-left));
+    bottom: calc(var(--edge) + 78px);
+    width: clamp(88px, 24vmin, 120px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid #fff4de66;
+    background: #14193255;
+    touch-action: none;
+  }
+  #stick svg { width: 100%; height: 100%; opacity: .75 }
+  #stick div {
+    position: absolute;
+    width: 37%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffe2bfce;
+    box-shadow: 0 2px 14px #19132c60;
+  }
+}
+.clean #stick, .clean #walkHint { display: none }
 button {
   touch-action: manipulation;
   display: grid;
@@ -58,9 +101,9 @@ svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColo
 #home svg, #tour svg { width: 23px; height: 23px; stroke-width: 1.65 }
 #needle { transform-origin: 50% 50% }
 button:focus-visible { outline: 2px solid #ffd5a7 }
-button[aria-pressed=true] { color: #ffd7a7; background: #ffd7a71c }
+nav button[aria-expanded=true], nav button[aria-pressed=true] { color: #ffd7a7; background: #ffd7a71c }
 button:not(.active) .on, button.active .off, [hidden] { display: none }
-button::after {
+nav button::after {
   content: attr(aria-label);
   white-space: nowrap;
   position: absolute;
@@ -74,19 +117,84 @@ button::after {
   opacity: 0;
   transition: opacity .12s;
 }
-button:last-child::after { right: -4px }
+nav button:last-child::after { right: -4px }
 @media (hover: hover) {
   button:hover { background-color: #ffffff24 }
-  button:hover::after { opacity: 1; transition-delay: .35s }
+  nav button:hover::after { opacity: 1; transition-delay: .35s }
 }
-button:focus-visible::after { opacity: 1 }
+nav button:focus-visible::after { opacity: 1 }
+nav button[aria-expanded=true]::after { display: none }
 .ready #loading, .explored #hint, .quiet #hint, .quiet nav, main:not(.ready) nav, main:not(.ready) #hint { opacity: 0; pointer-events: none }
 .quiet:not(.drag) canvas { cursor: none }
-@media (max-width: 590px) {
+@media (max-width: 620px) {
   nav, #hint { left: 50%; right: auto; transform: translateX(-50%); white-space: nowrap }
   #hint { bottom: calc(var(--edge) + 60px) }
-  button:first-child::after { left: 0 }
+  nav button:first-child::after { left: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important }
+}
+#effects {
+  position: fixed;
+  right: max(24px, env(safe-area-inset-right));
+  bottom: calc(var(--edge) + 64px);
+  width: min(252px, 100vw - 72px);
+  max-height: calc(100dvh - var(--edge) - 126px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 19px;
+  border-radius: 21px;
+  background: rgb(23 24 47 / 85%);
+  box-shadow: inset 0 0 0 1px #ffffff24, 0 8px 28px #11091f36;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  font-size: 13px;
+}
+#effects header, #effects footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#effects header { font-weight: 600; font-size: 16px; margin-bottom: 10px }
+#effects footer { border-top: 1px solid #ffffff24; padding-top: 10px; margin-top: 5px; color: #dbd5e2; font-size: 12px }
+#effects button { width: auto; height: 30px; min-width: 52px; border-radius: 18px; font-family: inherit; font-size: 13px; font-weight: 600; padding: 0 13px; background: #ffffff1a }
+#effects button:hover { background: #ffffff2b }
+#effects button[aria-pressed=true] { background: #ffd295; color: #282038 }
+#effects label { display: block; margin: 3px 0 }
+#settings span { float: right; color: #ffd8a3; font-variant-numeric: tabular-nums }
+#settings input {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: 25px;
+  cursor: pointer;
+  accent-color: #ffcf92;
+  appearance: none;
+  background: linear-gradient(to right, #ffcf92 var(--amount), #ffffff36 var(--amount)) center/100% 3px no-repeat;
+}
+#settings input::-webkit-slider-thumb {
+  appearance: none;
+  height: 13px;
+  width: 13px;
+  border-radius: 50%;
+  background: #ffdcad;
+  box-shadow: 0 1px 5px #140c2488;
+}
+#settings input::-moz-range-thumb { background: #ffdcad; border: none; border-radius: 50% }
+#effects.disabled #settings { opacity: .62 }
+#focusMark {
+  position: fixed;
+  width: 36px;
+  height: 36px;
+  translate: -50% -50%;
+  border: 1.5px solid #ffe5ae;
+  border-radius: 9px;
+  box-shadow: 0 1px 4px #25163777;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 620px) {
+  #effects { left: 50%; right: auto; transform: translateX(-50%) }
+  nav button { width: min(42px, (100vw - 58px)/8) }
 }

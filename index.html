@@ -10,18 +10,38 @@
 </head>
 <body>
   <main id="viewer">
-    <canvas tabindex="0" aria-label="Animated apartment panorama. Drag or use the arrow keys to look around. Scroll or pinch to zoom. Home returns to the kitchen. Press H to toggle controls and C to switch to the harbor."></canvas>
+    <canvas tabindex="0" aria-label="Animated apartment. Drag or use the arrow keys to look around. Press V to toggle walking, then use WASD to move. Scroll or pinch to zoom. Click or tap to focus. Home returns to the kitchen. Press H to toggle controls, L for lens effects and C to switch to the harbor."></canvas>
     <div id="loading" role="status"><span></span></div>
     <div id="hint" aria-hidden="true">
       <svg viewBox="0 0 32 24"><path d="M7 10c-3 1-5 2.4-5 4.2 0 3 6.3 5.2 14 5.2s14-2.2 14-5.2c0-1.8-2-3.2-5-4.2M4.6 6.8 7 10l-3 2.6M12 14V8a2 2 0 0 1 4 0v4-8a2 2 0 0 1 4 0v10"/></svg>
       <span>Drag to look around</span>
     </div>
+    <div id="focusMark" aria-hidden="true"></div>
+    <div id="walkHint" role="status">
+      <span class="keyboard">WASD to walk · Drag to look · V to exit</span>
+      <span class="touch">Use the stick to walk · Swipe to look</span>
+    </div>
+    <div id="stick" aria-label="Walk joystick" role="group">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="m44 15 6-6 6 6m29 29 6 6-6 6M56 85l-6 6-6-6M15 56l-6-6 6-6"/></svg>
+      <div></div>
+    </div>
+    <aside id="effects" hidden aria-label="Lens effects">
+      <header>
+        Lens effects
+        <button id="enableFx" aria-label="Lens effects (L)" aria-pressed="true"></button>
+      </header>
+      <div id="settings"></div>
+      <footer>
+        <span>Tap to focus<br>Pan for autofocus</span>
+        <button id="resetFx">Reset</button>
+      </footer>
+    </aside>
     <nav aria-label="Panorama controls">
       <button id="play" aria-label="Pause">
         <svg viewBox="0 0 24 24" class="off"><path fill="currentColor" stroke="none" d="M6 5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm8 0a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/></svg>
         <svg viewBox="0 0 24 24" class="on"><path fill="currentColor" d="m7 4 12.5 8L7 20z"/></svg>
       </button>
-      <button id="sound" aria-label="Unmute">
+      <button id="sound" class="active" aria-label="Mute">
         <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
       </button>
       <i></i>
@@ -31,8 +51,14 @@
       <button id="city" aria-label="Harbor view (C)" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M2 19.5h20M3.5 19V9.5H9V19M9 6h6v13m0-8h5.5v8M12 2v3M6.2 13h.1m5.65-4h.1m-.1 4h.1m5.65 1h.1"/></svg>
       </button>
+      <button id="walk" aria-label="Walk around (V)" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><circle cx="14" cy="3.6" r="2.15" fill="currentColor" stroke="none"/><path d="m5 12 1.5-3.2L11.7 7l3.6 4.4 3.9 1.1M12 7.5l-2 6.3 4.3 3.3 1.5 4.4M10 14l-2.2 4.2-4 2.5"/></svg>
+      </button>
       <button id="tour" aria-label="Start auto tour" aria-pressed="false">
         <svg viewBox="0 0 24 24"><path d="M7.7 13.2C4 12.7 1.5 11.4 1.5 9.7c0-2.4 4.6-4.2 10.5-4.2s10.5 1.8 10.5 4.2c0 1.7-2.7 3.2-6 3.6M5 10.1l3 3.2-3.8 2.2"/><path d="m11 11 6 5-6 4z" fill="currentColor" stroke-width="1.3"/></svg>
+      </button>
+      <button id="lens" aria-label="Lens effects" aria-controls="effects" aria-expanded="false">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path d="M14.3 2.8 8 13.7m13-4.4H8.9m9.6 9.5L12.4 8M9.7 21.2 16 10.3M3 14.7h12.1M5.5 5.2l6.1 10.8"/></svg>
       </button>
       <i id="divider"></i>
       <button id="fullscreen" aria-label="Fullscreen">

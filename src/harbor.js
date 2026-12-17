@@ -1,6 +1,6 @@
 import {group,rod,box,tube,orb,cyl,PI,compile,finish} from './model.js'
 import {swallows} from './atmosphere.js'
-import {quays} from './quays.js'
+import {quays,canal} from './quays.js'
 import {railway} from './local.js'
 import {bay} from './bay.js'
 import {glow} from './glow.js'
@@ -11,7 +11,9 @@ function town(view){
   const ward=group(view)
   // The seawall runs behind the row of homes. A narrow two-lane street
   // is visible between the trees when looking down from the balcony.
-  box(ward,-130,-2,-400,1420,8,372,'+282444',0,false)
+  // Keep the street beyond the outer wall at 245. The deep retaining wall
+  // closes the bottom of the view when looking down the road in city mode.
+  box(ward,-130,-30,-424,1420,64,324,'+282444',0,false)
   box(ward,-130,2.7,-420,1420,1.6,43,'+443051',0,false)
   for(const z of [-397,-345])box(ward,-130,2.8,z,1420,1.33,2,'+89606b',0,false)
   for(let j=-20;j<=12;j++)box(ward,30*j,2.27,-371,14,.18,.81,'+aa7376',0,false)
@@ -97,7 +99,9 @@ function town(view){
 export function harbor(world){
   const view=group(world,0,0,0,-PI/2)
   const waterfront=group(view)
-  const sea=bay(view,waterfront)
+  const inlet=group(view,0,0,0,PI/2)
+  canal(inlet)
+  const sea=bay(view,waterfront,inlet)
   const spin=quays(waterfront)
   const train=railway(waterfront)
   const sail=boats(waterfront)

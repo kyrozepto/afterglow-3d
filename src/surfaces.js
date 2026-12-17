@@ -46,7 +46,7 @@ export async function loadSurfaces(){
   surfaceMaps.paper.value.anisotropy=4
 }
 
-export const finishes={wood:1,linen:2,glaze:3,foliage:4,curtain:5,pillow:6,glass:7,lampshade:8,tree:9,tower:19,brass:20,tile:21,runner:22,throw:23,steel:24}
+export const finishes={wood:1,linen:2,glaze:3,foliage:4,curtain:5,pillow:6,glass:7,lampshade:8,tree:9,brass:20,tile:21,runner:22,throw:23,steel:24}
 export function finish(obj,name){
   obj.userData.finish=finishes[name]
   return obj

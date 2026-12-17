@@ -310,8 +310,7 @@ function sink(g){
     const x=-86+i*4
     for(const s of [-1,1])orb(g,x+s,84+Math.sin(i)*2,-335.38,1,.66,.18,'8294b3',false).rotation.z=s*.44
   }
-  dish(g,-54,76.6,-335,7.7,5,'a19789')
-  for(let j=0;j<4;j++)orb(g,-57+j*2,81,-335,2,1.73,2,'9d805f')
+  // The cook carries the little garnish bowl from here to the stove.
   for(let j=0;j<4;j++)jar(g,-88+j*11,76.4,-370,4,10+j,pick(enamel))
   box(g,-48,81,-371,26,9,14,'688aa2')
   for(let j=0;j<5;j++)box(g,-56+j*4,85,-371,2,3,9,pick(enamel)).rotation.z=-.3
@@ -351,8 +350,8 @@ function sink(g){
     ring(rack,38,56+j*20,21,3,.6,'92a2be')
     cyl(rack,40,46+j*20,21,8,4,'485d87').rotation.z=1.36
   }
-  cyl(g,-107,20,-300,14,40,'5f5669',11)
-  cyl(g,-107,40,-300,15,3,'8398bb')
+  cyl(g,-122,20,-305,14,40,'5f5669',11)
+  cyl(g,-122,40,-305,15,3,'8398bb')
 }
 
 function ramen(q,x,y,z){

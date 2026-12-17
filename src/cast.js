@@ -3,6 +3,7 @@ import {group,PI,tau,time,compile,ring,rod,cyl,rand,finish} from './model.js'
 import {cook} from './cook.js'
 import {cat} from './cat.js'
 import {glow} from './glow.js'
+import {duration} from './figure.js'
 
 function soup(world){
   const g=group(world,-168,79,-261)
@@ -19,7 +20,7 @@ function soup(world){
     ring(broth,Math.sin(a)*rad,j*.008,Math.cos(a)*rad,r,.118,j%2?'d3a687':'b18d75')
   }
   compile(broth)
-  rod(pot,[9,11,0],[27,12,1],1.9,'33304c',true)
+  rod(pot,[9,11,0],[28,12,6.5],1.9,'33304c',true)
   cyl(pot,11.5,11,0,2.6,2,'60679b').rotation.z=PI/2
   compile(pot)
   const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.MeshBasicMaterial({color:new T.Color(0xf4d1ab).convertLinearToSRGB()}),16)
@@ -69,7 +70,7 @@ function soup(world){
 }
 function steam(root){
   const material=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,uniforms:{time},
+    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time},
     vertexShader:`varying vec2 v;
     void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`
@@ -95,19 +96,20 @@ function steam(root){
     }`
   })
   material.forceSinglePass=true
-  const mist=new T.Mesh(new T.PlaneGeometry(156,128),material)
-  mist.position.set(536,232,0)
-  mist.renderOrder=25
+  const mist=new T.Mesh(new T.PlaneGeometry(48,44),material)
+  mist.position.set(-168,116,-261)
+  mist.rotation.y=.57
   root.add(mist)
 }
-export function cast(scene,world){
-  // World-anchored cel rig at the stove. The view can orbit without
-  // reorienting the characters or moving them relative to the counters.
-  const mount=group(scene,0,212,0)
-  mount.rotation.x=-25*PI/180
-  const root=group(mount,-640*300/950,360*300/950,-300)
-  root.scale.set(300/950,-300/950,300/950)
-  steam(root)
-  const update=[soup(world),cook(root),cat(root)]
-  return t=>update.forEach(fn=>fn(t))
+
+export function cast(world){
+  steam(world)
+  const boil=soup(world)
+  const chef=cook(world)
+  const kitten=cat(world)
+  return seconds=>{
+    boil(seconds)
+    const t=seconds%duration
+    chef(t,kitten(t))
+  }
 }

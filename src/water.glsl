@@ -1,12 +1,14 @@
 uniform sampler2D grain,reflection;
-varying vec2 at;
+varying vec2 at,observer;
 varying vec4 projected;
 
 void main(){
-  float angle=atan(at.x,at.y);
-  float range=length(at);
-  if(range>3840. || angle<-.90 || angle>.60)discard;
-  float slope=212./range;
+  // Waves stay in world space, while the glint follows the moving eye.
+  vec2 ray=at-observer;
+  float range=length(ray);
+  vec2 horizon=observer+ray*(4370./range);
+  float angle=atan(horizon.x,horizon.y);
+  float slope=cameraPosition.y/range;
   float depth=smoothstep(.051,.36,slope);
   // Two crossing wave trains. Their horizontal spacing contracts toward
   // the far bank and the mip chain filters distant ripples into thin bands.
@@ -18,8 +20,7 @@ void main(){
   float wave=chop+.61*roll;
   float crest=smoothstep(.1,.49,wave);
 
-  vec2 uv=panorama(angle+.033*wave,shore+max(0.,slope+shore)*1.36+.057*wave);
-  vec3 c=texture2D(sky,uv).rgb;
+  vec3 c=panorama(angle+.033*wave,shore+max(0.,slope+shore)*1.36+.057*wave);
   c=mix(c,vec3(.116,.182,.405),.17+.63*depth);
   c+=vec3(.15,.11,.12)*wave;
   // Long glitter path tapering back towards the sun.
@@ -31,10 +32,12 @@ void main(){
   c+=vec3(1.12,.935,.62)*flash*gold*(1.-.47*depth);
   c+=vec3(.24,.126,.065)*crest;
 
-  vec2 lookup=projected.xy/projected.w*.5+.5;
+  vec2 lookup=projected.xy/max(.001,projected.w)*.5+.5;
   vec2 wobble=vec2(.015*wave,.071*chop+.056*roll)*(.36+depth);
   vec4 image=texture2D(reflection,lookup+wobble);
   image=mix(image,texture2D(reflection,lookup+wobble*.59),.39);
+  vec2 border=min(lookup,1.-lookup);
+  image*=smoothstep(0.,.046,min(border.x,border.y));
   // Fine floating flecks of light break the outlines of reflected objects.
   vec3 glass=image.rgb*vec3(.75,.74,.91)+vec3(.043,.041,.107)*image.a;
   c=mix(c,glass,.84*image.a);

@@ -1,52 +1,9 @@
-import * as T from 'three'
-import {group,rod,box,tube,orb,cyl,PI,tau,rand,pick,time,finish,ring,compile} from './model.js'
+import {group,rod,box,tube,orb,cyl,PI,tau,rand,pick,finish,ring,compile} from './model.js'
 import {flowerBox} from './garden.js'
 import {plant} from './props.js'
 import {glow} from './glow.js'
-import skyShader from './sky.glsl?raw'
 
-function sky(world){
-  const material=new T.ShaderMaterial({
-    uniforms:{time},side:T.BackSide,depthWrite:false,
-    vertexShader:`
-      varying vec3 direction;
-      void main(){
-        direction=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:skyShader
-  })
-  const sphere=new T.Mesh(new T.SphereGeometry(4100,24,24,PI*1.31,PI*.38),material)
-  sphere.position.y=212
-  world.add(sphere)
-}
-function skyline(g){
-  for(let row=0;row<3;row++){
-    for(let i=9;i<=18;i++){
-      const x=(i-14)*112+rand()*58
-      const y=122-row*32+rand()*70+Math.cos(i*17+row)*29
-      const z=-1720+row*422+rand()*110,w=70+rand()*64
-      const c=pick(['+192e56','+223861','+263666'])
-      finish(box(g,x,y-245,z,w,490,78,c,0,false),'tower')
-      finish(box(g,x,y+4,z,19,12,32,c,0,false),'tower')
-      finish(box(g,x,y-2,z+39,w+3,4,2,c,0,false),'tower')
-      if((i+row)%3===0){
-        const aerial=group(g,x+w*.24,y,z+5)
-        rod(aerial,[0,0,0],[0,35,0],.74,c)
-        for(let j=0;j<3;j++)box(aerial,0,18+j*6,0,19-j*4,1.1,1,c,0,false)
-        if(row===1)orb(aerial,0,36,0,1.4,1.6,1.4,'*ff6862',false)
-      }else if((i+row)%4===1){
-        cyl(g,x-w*.25,y+17,z,12,24,c,12,false,10)
-        cyl(g,x-w*.25,y+31,z,1,7,c,14,false,10)
-      }
-      if(rand()>.6)rod(g,[x,y,z],[x,y+41,z],1.1,'+312b56')
-      for(let j=0;j<6;j++)for(let k=0;k<4;k++){
-        if(rand()>.49)continue
-        const light=pick(['*eea58a','+576294','*738bd0'])
-        box(g,x-w*.37+k*w*.225,y-10-20*j,z+40,8,8,1,light,0,false)
-      }
-    }
-  }
+function rooftops(g){
   for(let i=0;i<4;i++){
     const a=group(g,-330+i*202,-114,-599+rand()*86)
     box(a,0,63,0,124,126,133,'+303260')
@@ -55,22 +12,24 @@ function skyline(g){
   }
   // Low trees in silhouette, closer to the kitchen window.
   for(let i=0;i<13;i++){
-    const tree=finish(group(g,(i-7)*62,23+rand()*39+53*Math.min(1,Math.abs(i-7)*.45),-470-rand()*61),'tree')
+    const tree=finish(group(g,(i-7)*62,16+rand()*31+45*Math.min(1,Math.abs(i-7)*.38),-470-rand()*61),'tree')
     for(let k=0;k<13;k++){
       const s=15+rand()*22
-      orb(tree,rand()*82-41,rand()*67,rand()*37,s,s*.94,s,pick(['+142c52','+132749','+1a325c']),false)
+      orb(tree,rand()*82-41,rand()*67,rand()*37,s,s*.94,s,pick(['+232042','+241e3f','+2a254e']),false)
     }
   }
 }
 
 // Small lit flats close enough to see curtains and balcony rails by the sink.
 function neighbourhood(g){
-  for(const [i,roof] of [164,119,151,98,135,160].entries()){
+  for(const [i,roof] of [164,119,112,74,116,160].entries()){
     const x=-351+i*137
     const b=group(g,x,roof,-738+(i%3)*42,.07*Math.cos(i*4))
-    const c=i%2?'+2a3970':'+222e5a'
+    const c=i%2?'+493862':'+373056'
     box(b,0,-91,0,121,182,66,c,0,false)
-    box(b,0,1,0,125,5,70,'+263359',0,false)
+    box(b,0,1,0,125,5,70,'+493358',0,false)
+    box(b,0,3.8,34.8,125,1.1,1,'+d57867',0,false)
+    for(const s of [-1,1])box(b,s*61,5,0,2.5,4,70,'+83506b',0,false)
     box(b,-17,7,8,41,13,24,c,0,false)
     rod(b,[23,2,9],[23,33,9],.62,'+233054')
     rod(b,[13,26,9],[33,28,9],.53,'+233054')
@@ -78,7 +37,7 @@ function neighbourhood(g){
       const y=-15-j*27
       for(let k=-2;k<=2;k++){
         const x=k*23, v=Math.sin(31*i+12*j+41*k)
-        const light=v>.44?(k%2?'*f2b377':'*ffdb93'):v>-.2?'+6785bd':'+151f45'
+        const light=v>.44?(k%2?'*f2a277':'*ffce88'):v>-.2?'+89658c':'+211d45'
         box(b,x,y,33.5,17,15,2,'+14234a',0,false)
         box(b,x,y,35,14,12,2,light,0,false)
         box(b,x-1,y,36.2,1.15,13,1,c,0,false)
@@ -142,8 +101,7 @@ function windChime(world){
   }
 }
 export function evening(g,world){
-  sky(world)
-  skyline(g)
+  rooftops(g)
   const city=group(g,0,0,0,-PI/2)
   neighbourhood(g)
   kitchenLights(g,world)

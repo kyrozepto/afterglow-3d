@@ -1,4 +1,4 @@
-// Lighting in room coordinates, in the same display palette as the cels.
+// Lighting in room coordinates, in the shared display palette.
 uniform vec2 sunSlope;
 float spot(vec3 at,vec3 size){
   vec3 d=(p-at)/size;
@@ -13,7 +13,17 @@ float bulb(vec3 source, float reach, vec3 N){
 }
 
 vec3 illuminate(vec3 base,vec3 N,vec3 eye){
-  vec3 shade=textureCube(shading,-eye).rgb;
+  // The light probe is fixed in the room. Specular light follows the viewer.
+  vec3 fromProbe=p-vec3(0.,212.,0.);
+  vec4 probe=textureCube(shading,fromProbe);
+  float hidden=smoothstep(3.,13.,length(fromProbe)-probe.a*560.);
+  vec3 shade=probe.rgb;
+  if(hidden>0.){
+    // A broad sample recovers the light around the occluder. Its contact
+    // shadow applies only to surfaces visible from the original probe.
+    vec2 indirect=textureLod(shading,fromProbe,5.8).gb;
+    shade=mix(shade,vec3(.025,indirect),hidden);
+  }
   float kind=floor(detail.z+.5);
   vec3 sun=normalize(vec3(1.,sunSlope.yx));
   vec2 window=p.zy+(245.-p.x)*sunSlope;
@@ -27,8 +37,7 @@ vec3 illuminate(vec3 base,vec3 N,vec3 eye){
   vec3 c=base*sky*vec3(.77,.93,1.06)+vec3(.013,.009,.047);
   c+=vec3(.019,.016,.009)*max(0.,-N.y);
   float sill=spot(vec3(0.,133.,-364.),vec3(157.,114.,99.));
-  c*=1.-vec3(.33,.05,.0)*sill;
-  c+=vec3(.009,.083,.17)*sill*(.58+.42*fill);
+  c+=vec3(.125,.066,.106)*sill*(.58+.42*fill);
 
   // Light reflected off the walls, and the last sun through the balcony.
   float bounce=spot(vec3(223.,153.,-54.),vec3(141.,153.,201.));
@@ -90,11 +99,9 @@ vec3 illuminate(vec3 base,vec3 N,vec3 eye){
     c*=1.-.54*min(1.,table);
   }
 
-  // Contact shadows for the moving cels, which aren't in the static light map.
+  // Soft contact shadows under the furniture.
   if(p.y<8.){
     float contact=spot(vec3(-16.,0.,-204.),vec3(14.,6.,13.))*.65
-      +spot(vec3(-116.,0.,-258.),vec3(26.,7.,42.))*.57
-      +spot(vec3(-67.,0.,-209.),vec3(19.,6.,12.))*.71
       +spot(vec3(183.,0.,-49.),vec3(59.,9.,119.))*.6
       +spot(vec3(24.,0.,220.),vec3(105.,9.,47.))*.54
       +spot(vec3(59.,0.,-188.),vec3(89.,9.,75.))*.34;

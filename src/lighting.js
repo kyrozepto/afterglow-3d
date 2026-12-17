@@ -1,9 +1,9 @@
 import * as T from 'three'
 import {surfaceMaps,sunSlope} from './surfaces.js'
 
-// The eye stays in one place when panning and zooming. Compute the static
-// indirect shade and sun visibility once, in all directions, at scene setup.
-// Store ambient occlusion, direct shadow and the lit path length through dust.
+// Bake a light probe at the panorama origin. The fourth channel records
+// surface distance so walking past furniture won't project its shading
+// onto the wall behind it.
 export function bakeLight(renderer,structure,eye){
   const size=matchMedia('(pointer: coarse)').matches?512:768
   const project=`
@@ -122,7 +122,6 @@ export function bakeLight(renderer,structure,eye){
           shade+=smoothstep(.65,1.8,blocker-origin.x);
         }
         // Integrate the illuminated air between the eye and each surface.
-        // The static point of view lets us do this just once for the whole tour.
         float air=0.;
         for(int i=0;i<24;i++){
           vec3 samplePoint=cameraPosition+p*((float(i)+.5)/24.);
@@ -130,7 +129,7 @@ export function bakeLight(renderer,structure,eye){
           float depth=(.5-texture2D(sunDepth,s).r)*600.;
           air+=step(depth,samplePoint.x)*step(samplePoint.x,242.);
         }
-        gl_FragColor=vec4(min(.63,contact*.138),shade/16.,air*length(p)/8200.,1.);
+        gl_FragColor=vec4(min(.63,contact*.138),shade/16.,air*length(p)/8200.,length(p)/560.);
       }`
   })
   camera.update(renderer,scene)

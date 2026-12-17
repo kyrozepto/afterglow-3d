@@ -33,6 +33,29 @@ function facade(g,x,y,z,w,h,d,color,style){
   }
 }
 
+// The two banks visible past the kitchen rooftops share the balcony's
+// building materials. Leave a channel leading out to the distant shore.
+export function canal(g){
+  const colors=['+48385c','+60385c','+42335c','+774361']
+  for(const s of [-1,1]){
+    const edge=s<0?185:233
+    const quay=group(g,s*edge,0,-1590,s*.12)
+    block(quay,s*195,1,0,390,18,740,ink)
+    block(quay,s*195,10,365,390,2,4,rim)
+    block(quay,0,10,0,3,2,740,rim)
+    for(let j=0;j<10;j++){
+      const z=354-76*j
+      rod(quay,[s*7,10,z],[s*7,26,z],.92,ink)
+      orb(quay,s*7,26,z,2.3,2.1,2.3,gold,false)
+      const h=26+29*Math.sin(j*5+s)**2
+      facade(quay,s*57,10,z-12,58,h,62,colors[j%4],2)
+      const tall=70+97*Math.sin(j*9+s)**2
+      facade(quay,s*(132+j*8),10,z-25,65,tall,66,colors[(j+1)%4],j%2)
+    }
+  }
+  compile(g,true)
+}
+
 // Four tapered, cross-braced legs and two glass observation decks.
 function mast(g){
   const tower=group(g,-960,22,-1470,.27)
